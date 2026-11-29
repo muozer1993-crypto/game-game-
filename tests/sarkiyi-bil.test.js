@@ -253,3 +253,24 @@ test('şarkıyı bil iki telefonda: yalnız ev sahibi şarkı değiştirir; konu
   assert.deepEqual(h4, g4);
   assert.deepEqual(h4.songs[0], s.reserve[0]);
 });
+
+test("şarkıyı bil: Deezer'dan eklenen sanatçının şarkıları seçimle iki telefona da gelir, cevaplar onlarla denetlenir", () => {
+  let s = game.setup({ rounds: 5, clip: 20, limit: 60, srcSecim: true, seed: 7 }, ctx);
+  assert.equal(s.phase, 'pick');
+  const own = [{ a: 'Gaye Su Akyol', t: Array.from({ length: 12 }, (_, i) => [5000 + i, 200 + i, `Gaye Şarkısı ${i}`]) }];
+  s = game.applyMove(s, 0, { type: 'pick', artists: ['Gaye Su Akyol'], own }, ctx);
+  s = game.applyMove(s, 1, { type: 'pick', artists: ['Gaye Su Akyol'] }, ctx);
+  assert.equal(s.phase, 'listen');
+  assert.ok(s.songs.concat(s.reserve).every((x) => x.a === 'Gaye Su Akyol' && x.dz >= 5000), 'only the added artist (both picked it)');
+  // the same moves on the other phone give the same songs (the songs travelled with the move, JSON and all)
+  let t = game.setup({ rounds: 5, clip: 20, limit: 60, srcSecim: true, seed: 7 }, ctx);
+  t = game.applyMove(t, 0, JSON.parse(JSON.stringify({ type: 'pick', artists: ['Gaye Su Akyol'], own })), ctx);
+  t = game.applyMove(t, 1, { type: 'pick', artists: ['Gaye Su Akyol'] }, ctx);
+  assert.deepEqual(t.songs, s.songs);
+  const song = s.songs[0];
+  s = game.applyMove(s, 0, { type: 'buzz', who: 0, heard: 2 }, ctx);
+  s = game.applyMove(s, 0, { type: 'check1', artist: 'gaye su akyol' }, ctx);
+  assert.equal(s.answering[0].artistOk, true, 'the added artist is a known band for the answer check');
+  s = game.applyMove(s, 0, { type: 'check2', title: song.t }, ctx);
+  assert.equal(s.answers[0][0].songOk, true);
+});

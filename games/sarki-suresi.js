@@ -7,7 +7,7 @@ import { nextButton } from '../js/ui/next.js';
 import { createKeyboard } from '../js/ui/keyboard.js';
 import { createClipPlayer, clipReady } from '../js/ui/clip.js';
 import { keepArtistPick, rememberedPicks } from '../js/ui/artist-pick.js';
-import { pickSongs, mixPool, topUp, pickGroups, hasAudio, fmt, sourceSettings, sourcesFrom, needsPick, silentArtists, noSharedPick } from '../js/lib/songs.js';
+import { pickSongs, mixPool, topUp, pickGroups, hasAudio, fmt, sourceSettings, sourcesFrom, needsPick, silentArtists, noSharedPick, OWN_DEPTHS, unpackOwn, withExtra } from '../js/lib/songs.js';
 
 export { fmt, hasAudio, pickSongs };
 
@@ -26,7 +26,7 @@ export const meta = {
     'İki telefonda şarkı ikinize birden gelir, ikiniz aynı anda tahmin edersiniz (kimse beklemez); ikiniz de girince sonuç açılır. Sonraki şarkıya odayı kuran geçer, öbürü "Hazırım" der.',
     'Tek telefonda önce biri tahminini gizlice girer ve telefonu verir, sonra öbürü girer; ardından ikiniz de sonucu görürsünüz. İlk tahmin eden her şarkıda değişir.',
     'Süreyi dakika ve saniye olarak art arda yazarsın: 4 3 2 → 4:32. Oyun sonunda çok tur alan kazanır; eşitlikte tahminlerinin gerçek süreden toplam sapması az olan kazanır.',
-    'Şarkı havuzu: işaretlediğin kaynaklar eşit pay alır: Mustafa\'nın listesi (favori ayarına göre Katatonia, Opeth, Anathema, Antimatter sık), bilinen Türkçe şarkılar, ya da oyun başında ikinizin işaretlediği gruplar (yarısı birinin, yarısı öbürünün seçtiklerinden; gruplar kendi aralarında eşit, ikinizin de seçtiği gruplar iki pay alır). Zor modda sesi olmayan şarkı çıkmaz.',
+    'Şarkı havuzu: işaretlediğin kaynaklar eşit pay alır: Mustafa\'nın listesi (favori ayarına göre Katatonia, Opeth, Anathema, Antimatter sık), bilinen Türkçe şarkılar, ya da oyun başında ikinizin işaretlediği sanatçılar (yarısı birinin, yarısı öbürünün seçtiklerinden; sanatçılar kendi aralarında eşit, ikinizin de seçtiği sanatçılar iki pay alır). Seçerken listede olmayan bir sanatçıyı Deezer\'dan ekleyebilirsin: onun en bilinen şarkıları gelir (kaç tane olduğu ayarlardan). Zor modda sesi olmayan şarkı çıkmaz.',
   ].join('\n'),
   data: ['songs'],
   handoffNote: 'Tahminler gizli: ekranı yalnızca sırası gelen görmeli.',
@@ -94,6 +94,8 @@ export function setup(options = {}, ctx = {}) {
     favor: ['high', 'mid', 'none'].includes(options.favor) ? options.favor : 'high',
     seed: Number(options.seed) || 1,
     picks: [null, null],                     // bands each player picked (when that source is on)
+    extra: [null, null],                     // songs of the artists each player added from Deezer (with the pick)
+    ownDepth: OWN_DEPTHS.includes(Number(options.ownDepth)) ? Number(options.ownDepth) : OWN_DEPTHS[0],
     songs: [],                               // one per round: { a, t, s, p?, dz? }
     reserve: [],                             // hard mode: swapped in when a song's sound will not load
     revealed: [],                            // hard mode: rounds whose title both phones show (a phone could not play it)
@@ -145,9 +147,11 @@ export function applyMove(state, player, move, ctx = {}) {
     const list = Array.isArray(move.artists) ? move.artists.filter((a) => typeof a === 'string').slice(0, 300) : [];
     const picks = state.picks.slice();
     picks[player] = list;
-    const next = { ...state, picks };
+    const extra = (state.extra || [null, null]).slice();
+    extra[player] = unpackOwn(move.own);
+    const next = { ...state, picks, extra };
     if (picks[0] != null && picks[1] != null) {
-      Object.assign(next, drawSongs(next, ctx.songs));
+      Object.assign(next, drawSongs(next, withExtra(ctx.songs, next.extra)));
       next.guesses = next.songs.map(() => [null, null]);
       next.phase = 'guess';
     }
@@ -207,7 +211,7 @@ export function applyMove(state, player, move, ctx = {}) {
 
 export function getTurn(state) {
   // pick and guess: one phone takes them in turn, two phones do them at the same time
-  if (state.phase === 'pick') return { player: state.picks[0] == null ? 0 : 1, private: false, simultaneous: true, note: 'Önce dinlediğin grupları seçeceksin.' };
+  if (state.phase === 'pick') return { player: state.picks[0] == null ? 0 : 1, private: false, simultaneous: true, note: 'Önce dinlediğin sanatçıları seçeceksin.' };
   if (state.phase === 'guess') {
     const f = firstGuesser(state.index);
     const g = state.guesses[state.index];
@@ -254,7 +258,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     // two phones choose at the same time; one phone hands over after the first list
     if (state.picks[viewer] != null) {
       draw(container,
-        el('p', { class: 'hint' }, `Seçimin alındı. ${players[1 - viewer]} dinlediği grupları seçiyor…`),
+        el('p', { class: 'hint' }, `Seçimin alındı. ${players[1 - viewer]} dinlediği sanatçıları seçiyor…`),
         el('div', { class: 'spinner', 'aria-hidden': 'true' }));
       return null;
     }
@@ -265,7 +269,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       pickMode: state.pickMode,
       otherSources: Object.values(state.sources || {}).filter(Boolean).length - 1,
       silent: state.mode === 'hard' ? silentArtists(ctx.songs) : null,
-      onDone: (artists) => sendMove({ type: 'pick', artists }),
+      depth: state.ownDepth,
+      onDone: (artists, own) => sendMove({ type: 'pick', artists, own }),
     });
     return null;
   }
@@ -276,7 +281,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   // 'only bands both picked' and there were none: say once that every picked band plays
   if (state.pickMode === 'ortak' && state.phase !== 'over' && state.sources && state.sources.srcSecim && !ortakTold.has(state.seed)) {
     ortakTold.add(state.seed);
-    if (noSharedPick(ctx.songs, state.picks, state.mode === 'hard')) toast('Ortak grubunuz çıkmadı: ikinizin seçtiği bütün gruplardan çalınıyor', { duration: 5000 });
+    if (noSharedPick(withExtra(ctx.songs, state.extra), state.picks, state.mode === 'hard')) toast('Ortak grubunuz çıkmadı: ikinizin seçtiği bütün gruplardan çalınıyor', { duration: 5000 });
   }
   const scores = [scoreOf(state, 0), scoreOf(state, 1)];
   // twoLines: the line keeps two lines' room, so a shorter text arriving while the player types does not move the keypad

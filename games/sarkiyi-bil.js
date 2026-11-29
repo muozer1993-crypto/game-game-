@@ -12,7 +12,7 @@ import { nextButton } from '../js/ui/next.js';
 import { createTimer, activeSince } from '../js/ui/timer.js';
 import { createClipPlayer, clipReady } from '../js/ui/clip.js';
 import { keepArtistPick } from '../js/ui/artist-pick.js';
-import { pickSongs, mixPool, topUp, pickGroups, songOptions, normKey, answerMatches, artistMatches, titleMatches, sourceSettings, sourcesFrom, needsPick, silentArtists, noSharedPick } from '../js/lib/songs.js';
+import { pickSongs, mixPool, topUp, pickGroups, songOptions, normKey, answerMatches, artistMatches, titleMatches, sourceSettings, sourcesFrom, needsPick, silentArtists, noSharedPick, OWN_DEPTHS, unpackOwn, withExtra } from '../js/lib/songs.js';
 
 export const ARTIST_POINTS = 5;
 export const SONG_POINTS = 10;
@@ -32,7 +32,7 @@ export const meta = {
     'Puanlar düğmeye basıldığı andaki dinlenen süreye göre katlanır: hiç dinlemeden 2 katı, klibin tamamı 1 katı (arası orantılı). Tekrar dinlemek de süreye sayılır.',
     'Şarkı adında "Şıkları göster" dersen dört ad arasından seçersin; şarkı puanı yarıya iner (grup puanı değişmez). Küçük yazım hataları, fazla kelimeler ve ş/s, ı/i farkları sorun olmaz.',
     'Her şarkının süre sınırı vardır (ayarlardan) ve yalnız dinleme ekranındayken işler; biri tahmin ederken durur. Süre dolunca cevap vermeyen o şarkıdan puan alamaz. Oyun sonunda toplam puanı çok olan kazanır.',
-    'Şarkı havuzu: işaretlediğin kaynaklar eşit pay alır (Mustafa\'nın listesi, Türkçe bilinenler, oyun başında seçilen gruplar). Sesi olmayan şarkı çıkmaz; ses yine de açılmazsa "Ses yok: şarkıyı değiştir" ile yedek şarkıya geçilir.',
+    'Şarkı havuzu: işaretlediğin kaynaklar eşit pay alır (Mustafa\'nın listesi, Türkçe bilinenler, oyun başında seçilen sanatçılar; seçerken listede olmayan bir sanatçıyı Deezer\'dan ekleyebilirsin, onun en bilinen şarkıları gelir). Sesi olmayan şarkı çıkmaz; ses yine de açılmazsa "Ses yok: şarkıyı değiştir" ile yedek şarkıya geçilir.',
   ].join('\n'),
   data: ['songs'],
   settings: [
@@ -67,9 +67,11 @@ function drawSongs(state, data) {
   return { songs: all.slice(0, state.count), reserve: all.slice(state.count) };
 }
 
+// the song data with the songs of the artists the players added from Deezer
+const songsOf = (state, ctx) => withExtra(ctx.songs, state.extra);
 // typed answers: with the song list at hand, a name closer to another band or another song of the band is not taken
-const bandOk = (ctx, song, typed) => (ctx.songs ? artistMatches(ctx.songs, song, typed) : answerMatches(typed, song.a));
-const titleOk = (ctx, song, typed) => (ctx.songs ? titleMatches(ctx.songs, song, typed) : answerMatches(typed, song.t));
+const bandOk = (data, song, typed) => (data ? artistMatches(data, song, typed) : answerMatches(typed, song.a));
+const titleOk = (data, song, typed) => (data ? titleMatches(data, song, typed) : answerMatches(typed, song.t));
 
 export function setup(options = {}, ctx = {}) {
   const count = ROUND_OPTIONS.includes(Number(options.rounds)) ? Number(options.rounds) : 8;
@@ -82,6 +84,8 @@ export function setup(options = {}, ctx = {}) {
     favor: ['high', 'mid', 'none'].includes(options.favor) ? options.favor : 'high',
     seed: Number(options.seed) || 1,
     picks: [null, null],
+    extra: [null, null], // songs of the artists each player added from Deezer (they came with the pick)
+    ownDepth: OWN_DEPTHS.includes(Number(options.ownDepth)) ? Number(options.ownDepth) : OWN_DEPTHS[0],
     songs: [],          // songs[round]
     reserve: [],        // swapped in when a song's sound will not load
     answers: [],        // answers[round][player] = null | { mode, heard, typed?, artistOk, songOk, points }
@@ -113,9 +117,11 @@ export function applyMove(state, player, move, ctx = {}) {
     if (state.picks[player] != null) fail('Seçimini yaptın');
     const picks = state.picks.slice();
     picks[player] = Array.isArray(move.artists) ? move.artists.filter((a) => typeof a === 'string').slice(0, 300) : [];
-    const next = { ...state, picks };
+    const extra = (state.extra || [null, null]).slice();
+    extra[player] = unpackOwn(move.own);
+    const next = { ...state, picks, extra };
     if (picks[0] != null && picks[1] != null) {
-      Object.assign(next, drawSongs(next, ctx.songs));
+      Object.assign(next, drawSongs(next, songsOf(next, ctx)));
       next.answers = next.songs.map(() => [null, null]);
       next.phase = 'listen';
     }
@@ -165,7 +171,7 @@ export function applyMove(state, player, move, ctx = {}) {
       const me = slotOf();
       if (answering[me].step !== 'band') fail('Grubu yazdın');
       const typedArtist = String(move.artist || '').trim().slice(0, 80);
-      answering[me] = { ...answering[me], typedArtist, artistOk: bandOk(ctx, song, typedArtist), step: 'song' };
+      answering[me] = { ...answering[me], typedArtist, artistOk: bandOk(songsOf(state, ctx), song, typedArtist), step: 'song' };
       return { ...state, answering };
     }
     case 'check2': { // the song, typed
@@ -173,7 +179,7 @@ export function applyMove(state, player, move, ctx = {}) {
       const me = slotOf();
       if (answering[me].step !== 'song') fail(answering[me].step === 'band' ? 'Önce grubu yaz' : 'Şıklardan birini seç');
       const typedTitle = String(move.title || '').trim().slice(0, 120);
-      return finish(me, 'typed', titleOk(ctx, song, typedTitle), typedTitle);
+      return finish(me, 'typed', titleOk(songsOf(state, ctx), song, typedTitle), typedTitle);
     }
     case 'options': { // four names for the song instead of typing it: half the song points
       if (state.phase !== 'listen') fail('Önce düğmene bas');
@@ -232,7 +238,7 @@ export function applyMove(state, player, move, ctx = {}) {
 
 export function getTurn(state) {
   // one phone takes the band lists in turn, two phones choose at the same time
-  if (state.phase === 'pick') return { player: state.picks[0] == null ? 0 : 1, private: false, simultaneous: true, note: 'Önce dinlediğin grupları seçeceksin.' };
+  if (state.phase === 'pick') return { player: state.picks[0] == null ? 0 : 1, private: false, simultaneous: true, note: 'Önce dinlediğin sanatçıları seçeceksin.' };
   if (state.phase === 'over') return null;
   // both players sit at the same screen; the answering player is only shown their boxes behind a cover
   const who = state.answering ? state.answering.findIndex(Boolean) : -1;
@@ -263,7 +269,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
 
   if (state.phase === 'pick') {
     if (state.picks[viewer] != null) { // two phones: this list is in, the other phone is still choosing
-      draw(container, el('p', { class: 'hint' }, `Seçimin alındı. ${players[1 - viewer]} dinlediği grupları seçiyor…`), el('div', { class: 'spinner', 'aria-hidden': 'true' }));
+      draw(container, el('p', { class: 'hint' }, `Seçimin alındı. ${players[1 - viewer]} dinlediği sanatçıları seçiyor…`), el('div', { class: 'spinner', 'aria-hidden': 'true' }));
       return null;
     }
     keepArtistPick(container, `${state.seed}:${viewer}`, {
@@ -273,7 +279,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       pickMode: state.pickMode,
       otherSources: Object.values(state.sources || {}).filter(Boolean).length - 1,
       silent: silentArtists(ctx.songs), // every song here needs its clip
-      onDone: (artists) => sendMove({ type: 'pick', artists }),
+      depth: state.ownDepth,
+      onDone: (artists, own) => sendMove({ type: 'pick', artists, own }),
     });
     return null;
   }
@@ -284,7 +291,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   // 'only bands both picked' and there were none: say once that every picked band plays
   if (state.pickMode === 'ortak' && state.phase !== 'over' && state.sources && state.sources.srcSecim && !ortakTold.has(state.seed)) {
     ortakTold.add(state.seed);
-    if (noSharedPick(ctx.songs, state.picks, true)) toast('Ortak grubunuz çıkmadı: ikinizin seçtiği bütün gruplardan çalınıyor', { duration: 5000 });
+    if (noSharedPick(songsOf(state, ctx), state.picks, true)) toast('Ortak grubunuz çıkmadı: ikinizin seçtiği bütün gruplardan çalınıyor', { duration: 5000 });
   }
   // the open song's answers stay hidden until its reveal: the score line counts finished songs only
   const open = state.phase === 'listen' ? state.answers[i] : null;
@@ -520,7 +527,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     status(`${players[who]} · ${i + 1}. şarkı · şıklarla (şarkı puanı yarım)`),
     timerBox,
     el('p', { class: 'hint' }, `Grup cevabın: ${slot.typedArtist || '—'}. Hangi şarkı?`),
-    el('div', { class: 'options' }, songOptions(ctx.songs, song, state.seed + i * 7 + 2).map((title) =>
+    el('div', { class: 'options' }, songOptions(songsOf(state, ctx), song, state.seed + i * 7 + 2).map((title) =>
       el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => { if (chosen || !settled()) return; chosen = true; mem.covered = true; sendMove({ type: 'choose2', title }); } }, title))),
   );
   // the four names can take a while (a band with few songs: the whole list is searched), and a tap

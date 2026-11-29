@@ -1321,3 +1321,8 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .ap-chip.other { border-style: dashed; }
 .ap-chip.selected { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
 .ap-chip:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ap-dz-btn { display: block; margin: 0 0 8px; }
+.ap-dz-btn[hidden] { display: none; }
+.ap-dz { margin-bottom: 10px; }
+.ap-dz:empty { margin: 0; }
+.ap-fans { color: var(--muted); font-size: 0.85em; }

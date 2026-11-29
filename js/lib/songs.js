@@ -22,16 +22,23 @@ export const fmt = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padSt
 export const SOURCES = [
   { key: 'srcMustafa', label: "Mustafa'nın listesi", default: true },
   { key: 'srcTurkce', label: "Bilinen Türkçe şarkılar (90'lar, 2000'ler)", default: false },
-  { key: 'srcSecim', label: 'Dinlediğimiz gruplar (oyun başında seçilir)', default: false },
+  { key: 'srcSecim', label: 'Dinlediğimiz sanatçılar (oyun başında seçilir)', default: false, help: "Listede olmayan sanatçıyı Deezer'dan arayıp ekleyebilirsin; onun en bilinen şarkıları çalar." },
 ];
+/** How many of an added artist's best-known songs come into the game (Deezer's top list). */
+export const OWN_DEPTHS = [10, 25, 50];
 export const PICK_OPTIONS = [
   { value: 'birlesim', label: 'İkimizinkiler, yarı yarıya' },
   { value: 'ortak', label: 'Yalnız ortak seçtiklerimiz' },
 ];
 /** Settings entries both games show for the sources. */
 export const sourceSettings = () => [
-  ...SOURCES.map((s) => ({ key: s.key, label: s.label, type: 'toggle', default: s.default })),
-  { key: 'pickMode', label: 'Grup seçimi nasıl birleşsin', type: 'select', default: 'birlesim', options: PICK_OPTIONS, help: 'Yalnız "Dinlediğimiz gruplar" işaretliyken.' },
+  ...SOURCES.map((s) => ({ key: s.key, label: s.label, type: 'toggle', default: s.default, help: s.help })),
+  { key: 'pickMode', label: 'Sanatçı seçimi nasıl birleşsin', type: 'select', default: 'birlesim', options: PICK_OPTIONS, help: 'Yalnız "Dinlediğimiz sanatçılar" işaretliyken.' },
+  {
+    key: 'ownDepth', label: 'Eklenen sanatçılardan', type: 'select', default: 10,
+    options: OWN_DEPTHS.map((n) => ({ value: n, label: `En bilinen ${n} şarkı` })),
+    help: "Deezer'dan eklediğiniz sanatçıların en çok dinlenen şarkılarından bu kadarı oyuna girer: az olursa bildiğiniz şarkılar, çok olursa daha derinler.",
+  },
   {
     key: 'favor', label: "Favori gruplar (Mustafa'nın listesinde)", type: 'select', default: 'high',
     options: [{ value: 'high', label: 'Çok çıksın' }, { value: 'mid', label: 'Biraz daha sık çıksın' }, { value: 'none', label: 'Herkes eşit' }],
@@ -248,6 +255,70 @@ export function topUp(all, data, { favor = 'high', seed = 1 } = {}, want, needAu
   const tracks = wide.tracks.filter((t) => !have.has(normKey(`${t.a}|${t.t}`)) && (!needAudio || hasAudio(t)));
   if (tracks.length) all.push(...pickSongs({ ...wide, tracks }, { count: want - all.length, favor: 'high', seed: seed + 1, needAudio }));
   return all;
+}
+
+/**
+ * The players' own artists (added from Deezer in the picker) travel with the pick move as
+ * [{ a: artist, t: [[deezer id, seconds, title]…] }]: compact, because the link between the phones
+ * takes messages of about 15 KB. Too big: each artist loses its last (least played) songs in turn.
+ */
+export const OWN_MAX_BYTES = 12000;
+export function packOwn(tracks, maxBytes = OWN_MAX_BYTES) {
+  const by = new Map();
+  for (const t of tracks || []) {
+    if (!t || !t.a || !t.t || !t.dz) continue;
+    if (!by.has(t.a)) by.set(t.a, []);
+    by.get(t.a).push([t.dz, t.s, t.t]);
+  }
+  const groups = [...by].map(([a, list]) => ({ a, t: list }));
+  // bytes as they go over the link (UTF-8: ş, ı and ğ take two, emoji and kana more)
+  const size = (x) => (typeof TextEncoder === 'function' ? new TextEncoder().encode(JSON.stringify(x)).length : JSON.stringify(x).length * 3);
+  while (groups.length && size(groups) > maxBytes) {
+    const longest = groups.reduce((x, g) => (g.t.length > x.t.length ? g : x));
+    if (longest.t.length <= 1) break;
+    longest.t.pop();
+  }
+  return groups;
+}
+
+/** The songs out of a pick move's `own` (checked: whatever the other phone sent), as catalog-like tracks. */
+export function unpackOwn(own) {
+  const out = [];
+  const seen = new Set();
+  if (!Array.isArray(own)) return out;
+  for (const g of own.slice(0, 60)) {
+    if (!g || typeof g.a !== 'string' || !Array.isArray(g.t)) continue;
+    const a = g.a.trim().slice(0, 80);
+    if (!a) continue;
+    for (const x of g.t.slice(0, 100)) {
+      if (!Array.isArray(x)) continue;
+      const [dz, s, t] = x;
+      if (!Number.isInteger(dz) || dz <= 0 || !Number.isFinite(s) || s < 30 || s > 1800 || typeof t !== 'string' || !t.trim()) continue;
+      const key = `${normKey(a)}|${normKey(t)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ a, t: t.trim().slice(0, 120), s: Math.round(s), dz, g: 'dz', w: 0 });
+      if (out.length >= 400) return out;
+    }
+  }
+  return out;
+}
+
+const merged = new WeakMap(); // a state's `extra` array -> { data, out }
+/**
+ * The song data with the players' own artists' songs added (state.extra: [player 0's, player 1's]).
+ * A song the data already has stays once. The same state gives the same object (answers, options).
+ */
+export function withExtra(data, extra) {
+  const list = Array.isArray(extra) ? extra.filter(Array.isArray).flat() : [];
+  if (!list.length) return data;
+  const hit = merged.get(extra);
+  if (hit && hit.data === data) return hit.out;
+  const have = new Set(allTracks(data).map((t) => `${normKey(t.a)}|${normKey(t.t)}`));
+  const add = list.filter((t) => !have.has(`${normKey(t.a)}|${normKey(t.t)}`));
+  const out = { ...(data || {}), tracks: (data && Array.isArray(data.tracks) ? data.tracks : []).concat(add) };
+  merged.set(extra, { data, out });
+  return out;
 }
 
 /** The fields a game state keeps for a song. */

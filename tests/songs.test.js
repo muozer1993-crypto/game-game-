@@ -305,3 +305,44 @@ test('şarkı havuzu: sesi olmayan seçim yedeğe döner, az şarkı iki listede
   assert.equal(noSharedPick(data, [['Tool'], ['tool']], true), false);
   assert.equal(noSharedPick(data, [[], []], true), false, 'nobody picked: nothing to explain');
 });
+
+import { packOwn, unpackOwn, withExtra } from '../js/lib/songs.js';
+import { cleanTop } from '../js/lib/deezer.js';
+
+test('kendi sanatçıların: Deezer şarkıları paketlenir, sınıra sığar, denetlenir ve havuza katılır', () => {
+  const tracks = Array.from({ length: 120 }, (_, i) => ({ a: i < 60 ? 'Duman' : 'Gaye Su Akyol', t: `Şarkı numarası ${i} biraz uzun bir ad`, s: 180 + i, dz: 1000 + i }));
+  const packed = packOwn(tracks, 3000);
+  assert.ok(new TextEncoder().encode(JSON.stringify(packed)).length <= 3000, 'fits the link (bytes, Turkish letters count double)');
+  assert.deepEqual(packed.map((g) => g.a), ['Duman', 'Gaye Su Akyol']);
+  assert.ok(Math.abs(packed[0].t.length - packed[1].t.length) <= 1, 'both artists lose songs evenly');
+  assert.equal(packed[0].t[0][0], 1000, 'the best-known songs stay');
+  const back = unpackOwn(packed);
+  assert.equal(back[0].a, 'Duman');
+  assert.deepEqual(back[0], { a: 'Duman', t: 'Şarkı numarası 0 biraz uzun bir ad', s: 180, dz: 1000, g: 'dz', w: 0 });
+  // whatever the other phone sent is checked
+  assert.deepEqual(unpackOwn([{ a: 'X', t: [[0, 200, 'a'], [5, 10, 'too short'], [6, 200, ''], ['7', 200, 'b'], [8, 200, 'ok'], [9, 200, 'ok']] }, null, { a: 5 }, 'x']),
+    [{ a: 'X', t: 'ok', s: 200, dz: 8, g: 'dz', w: 0 }]);
+  assert.deepEqual(unpackOwn(undefined), []);
+  // into the pool: picked names find the added songs; a song the data has stays once
+  const data = { people: ['Mustafa'], weights: {}, catalog: [], catalogTR: ['Duman'], tracks: [{ a: 'Duman', t: 'Şarkı numarası 0 biraz uzun bir ad', s: 180, dz: 1000, g: 'tr' }, { a: 'Tool', t: 'Sober', s: 300, dz: 1, g: 'sp', w: 1 }] };
+  const extra = [back, null];
+  const merged = withExtra(data, extra);
+  assert.equal(merged.tracks.length, 2 + back.length - 1, 'the song already in the data is not added twice');
+  assert.equal(withExtra(data, extra), merged, 'the same state gives the same data');
+  assert.equal(withExtra(data, [null, null]), data);
+  const pool = mixPool(merged, { sources: sourcesFrom({ srcSecim: true }), picks: [['Gaye Su Akyol'], []], needAudio: true });
+  assert.ok(pool.tracks.length > 0 && pool.tracks.every((t) => t.a === 'Gaye Su Akyol'), 'the added artist plays');
+  assert.equal(listTracks(merged).length, 1, 'added songs are not on the personal list');
+});
+
+test('kendi sanatçıların: Deezer listesinden çalınabilen, tekrarsız şarkılar sırasıyla alınır', () => {
+  const raw = [
+    { id: 1, title: 'Bir Kadın Çizeceksin', title_short: 'Bir Kadın Çizeceksin', duration: 260, readable: true },
+    { id: 2, title: 'Bir Kadın Çizeceksin (Live)', title_short: 'Bir Kadın Çizeceksin', duration: 270, readable: true },
+    { id: 3, title: 'Intro', duration: 20, readable: true },
+    { id: 4, title: 'Kayıp', duration: 200, readable: false },
+    { id: 5, title: 'Yürek', duration: 240 },
+    { id: 6, title: 'Senden Daha Güzel', duration: 230 },
+  ];
+  assert.deepEqual(cleanTop(raw, 'Duman', 2), [{ a: 'Duman', t: 'Bir Kadın Çizeceksin', s: 260, dz: 1 }, { a: 'Duman', t: 'Yürek', s: 240, dz: 5 }]);
+});

@@ -1,6 +1,6 @@
 // Minimal service worker: precache the app shell, serve cache-first, fall back to network.
 // Bump VERSION whenever files change so that old caches are dropped.
-const VERSION = 'v137';
+const VERSION = 'v138';
 const CACHE = `oyun-gecesi-${VERSION}`;
 const SHELL = [
   './',
@@ -19,6 +19,7 @@ const SHELL = [
   './js/lib/sfx.js',
   './js/lib/words.js',
   './js/lib/songs.js',
+  './js/lib/deezer.js',
   './js/lib/objections.js',
   './js/ui/dom.js',
   './js/ui/paint.js',
