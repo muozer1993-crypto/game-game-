@@ -50,6 +50,7 @@ import './altmisalti.test.js';
 import './dogruluk-cesaret.test.js';
 import './sarki-suresi.test.js';
 import './songs.test.js';
+import './taste.test.js';
 import './sarkiyi-bil.test.js';
 import './icetest.test.js';
 import './turn.test.js';

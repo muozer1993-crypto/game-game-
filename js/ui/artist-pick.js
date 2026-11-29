@@ -138,7 +138,7 @@ export function renderArtistPick(container, opts) {
       const tracks = got.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
       const failed = mine.filter((a, i) => got[i].status !== 'fulfilled' || !got[i].value.length).map((a) => a.name);
       if (failed.length) toast(`${failed.join(', ')}: şarkıları Deezer'dan gelmedi, bu oyunda çalmaz`, { kind: 'error', duration: 5000 });
-      packed = packOwn(tracks);
+      packed = packOwn(tracks, opts.ownBudget);
       fetching = false;
       done.disabled = false;
       if (!container.isConnected) return; // the game was left meanwhile

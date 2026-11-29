@@ -274,3 +274,21 @@ test("şarkıyı bil: Deezer'dan eklenen sanatçının şarkıları seçimle iki
   s = game.applyMove(s, 0, { type: 'check2', title: song.t }, ctx);
   assert.equal(s.answers[0][0].songOk, true);
 });
+
+test('şarkıyı bil: bizi tanıyan karışım — her telefon kendi karışımını seçimle yollar, şarkılar ikisinden gelir', () => {
+  let s = game.setup({ rounds: 5, clip: 20, limit: 60, srcAkilli: true, seed: 9 }, ctx);
+  assert.equal(s.phase, 'pick', 'each phone makes its mix first');
+  const mixOf = (a, base) => [{ a, i: base, t: Array.from({ length: 8 }, (_, i) => [base + i, 200 + i, `${a} ${i}`, 5]) }];
+  s = game.applyMove(s, 0, { type: 'pick', artists: [], own: [], mix: mixOf('Duman', 7000) }, ctx);
+  s = game.applyMove(s, 1, JSON.parse(JSON.stringify({ type: 'pick', artists: [], own: [], mix: mixOf('Sezen Aksu', 8000) })), ctx);
+  assert.equal(s.phase, 'listen');
+  const by = s.songs.concat(s.reserve).map((x) => x.a);
+  assert.ok(by.every((a) => a === 'Duman' || a === 'Sezen Aksu') && by.includes('Duman') && by.includes('Sezen Aksu'), `both players' mixes: ${by}`);
+  assert.ok(s.songs.every((x) => x.ai === 7000 || x.ai === 8000), 'the Deezer artist stays with the song (the game learns by it)');
+  // nothing came from either phone: well-known songs from the game's own lists, no Deezer needed
+  let e = game.setup({ rounds: 5, clip: 20, limit: 60, srcAkilli: true, seed: 9 }, ctx);
+  e = game.applyMove(e, 0, { type: 'pick', artists: [], mix: [] }, ctx);
+  e = game.applyMove(e, 1, { type: 'pick', artists: [] }, ctx);
+  assert.equal(e.phase, 'listen');
+  assert.ok(e.songs.length === 5, 'the game still has its songs');
+});

@@ -11,7 +11,8 @@ import { el, render as draw, toast, armAfter, keysIntoView } from '../js/ui/dom.
 import { nextButton } from '../js/ui/next.js';
 import { createTimer, activeSince } from '../js/ui/timer.js';
 import { createClipPlayer, clipReady } from '../js/ui/clip.js';
-import { keepArtistPick } from '../js/ui/artist-pick.js';
+import { renderStartPick } from '../js/ui/start-pick.js';
+import { learn, markPlayed } from '../js/lib/taste.js';
 import { pickSongs, mixPool, topUp, pickGroups, songOptions, normKey, answerMatches, artistMatches, titleMatches, sourceSettings, sourcesFrom, needsPick, silentArtists, noSharedPick, OWN_DEPTHS, unpackOwn, withExtra } from '../js/lib/songs.js';
 
 export const ARTIST_POINTS = 5;
@@ -32,7 +33,8 @@ export const meta = {
     'Puanlar düğmeye basıldığı andaki dinlenen süreye göre katlanır: hiç dinlemeden 2 katı, klibin tamamı 1 katı (arası orantılı). Tekrar dinlemek de süreye sayılır.',
     'Şarkı adında "Şıkları göster" dersen dört ad arasından seçersin; şarkı puanı yarıya iner (grup puanı değişmez). Küçük yazım hataları, fazla kelimeler ve ş/s, ı/i farkları sorun olmaz.',
     'Her şarkının süre sınırı vardır (ayarlardan) ve yalnız dinleme ekranındayken işler; biri tahmin ederken durur. Süre dolunca cevap vermeyen o şarkıdan puan alamaz. Oyun sonunda toplam puanı çok olan kazanır.',
-    'Şarkı havuzu: işaretlediğin kaynaklar eşit pay alır (Mustafa\'nın listesi, Türkçe bilinenler, oyun başında seçilen sanatçılar; seçerken listede olmayan bir sanatçıyı Deezer\'dan ekleyebilirsin, onun en bilinen şarkıları gelir). Sesi olmayan şarkı çıkmaz; ses yine de açılmazsa "Ses yok: şarkıyı değiştir" ile yedek şarkıya geçilir.',
+    'Bizi tanıyan karışım (varsayılan): oyun ilk seferde her oyuncuya sevdiği bir sanatçıyı sorar. Sonra her şarkıda kimin grubu ve şarkıyı bildiğini bu telefonda hatırlar; sonraki oyunlarda şarkılar, ikinizin bildiği sanatçıların ve onlara benzeyenlerin Deezer radyosundan gelir: her seferinde yeni şarkılar, yakında çalınanlar tekrar gelmez, bilmediğiniz sanatçılar seyrekleşir.',
+    'Öbür kaynaklar da açılabilir, işaretlenenler eşit pay alır (Mustafa\'nın listesi, Türkçe bilinenler, oyun başında seçilen sanatçılar; seçerken listede olmayan bir sanatçıyı Deezer\'dan ekleyebilirsin, onun en bilinen şarkıları gelir). Sesi olmayan şarkı çıkmaz; ses yine de açılmazsa "Ses yok: şarkıyı değiştir" ile yedek şarkıya geçilir.',
   ].join('\n'),
   data: ['songs'],
   settings: [
@@ -62,7 +64,7 @@ export function pointsFor({ heard, clipSec, mode, artistOk, songOk }) {
 }
 
 function drawSongs(state, data) {
-  const pool = mixPool(data, { sources: state.sources, favor: state.favor, picks: state.picks, pickMode: state.pickMode, needAudio: true });
+  const pool = mixPool(data, { sources: state.sources, favor: state.favor, picks: state.picks, pickMode: state.pickMode, needAudio: true, mix: state.mix });
   const all = topUp(pickSongs(pool, { count: state.count + RESERVE, favor: 'high', seed: state.seed, needAudio: true }), data, state, state.count + RESERVE, true);
   return { songs: all.slice(0, state.count), reserve: all.slice(state.count) };
 }
@@ -84,7 +86,8 @@ export function setup(options = {}, ctx = {}) {
     favor: ['high', 'mid', 'none'].includes(options.favor) ? options.favor : 'high',
     seed: Number(options.seed) || 1,
     picks: [null, null],
-    extra: [null, null], // songs of the artists each player added from Deezer (they came with the pick)
+    extra: [null, null], // songs of the artists each player added from Deezer and of their smart mix (they came with the pick)
+    mix: [null, null],   // each player's smart mix (Deezer radios around the artists they know)
     ownDepth: OWN_DEPTHS.includes(Number(options.ownDepth)) ? Number(options.ownDepth) : OWN_DEPTHS[0],
     songs: [],          // songs[round]
     reserve: [],        // swapped in when a song's sound will not load
@@ -118,8 +121,10 @@ export function applyMove(state, player, move, ctx = {}) {
     const picks = state.picks.slice();
     picks[player] = Array.isArray(move.artists) ? move.artists.filter((a) => typeof a === 'string').slice(0, 300) : [];
     const extra = (state.extra || [null, null]).slice();
-    extra[player] = unpackOwn(move.own);
-    const next = { ...state, picks, extra };
+    const mix = (state.mix || [null, null]).slice();
+    mix[player] = unpackOwn(move.mix);
+    extra[player] = unpackOwn(move.own).concat(mix[player]);
+    const next = { ...state, picks, extra, mix };
     if (picks[0] != null && picks[1] != null) {
       Object.assign(next, drawSongs(next, songsOf(next, ctx)));
       next.answers = next.songs.map(() => [null, null]);
@@ -263,28 +268,58 @@ const songKey = (state) => `${state.index}:${songKeyOf(state.songs[state.index])
 const blankPoints = (r) => r.mode === 'timeout' || r.mode === 'nosound';
 const blankLabel = (r) => (r.mode === 'nosound' ? 'ses yüklenemedi' : 'süre doldu');
 
+/**
+ * The game learns each player's music (js/lib/taste.js): when a song's answers are in, whether that
+ * player knew the band and the title. On two phones each phone learns about its own player. The
+ * songs of a game are also marked as played, so the smart mix does not bring them back soon.
+ */
+const remembered = new Set(); // `${seed}:${round}:${player}` done on this phone (and the games marked played)
+function remember(state, players, who) {
+  if (!state.songs.length) return;
+  if (!remembered.has(`${state.seed}:played`)) { remembered.add(`${state.seed}:played`); markPlayed(state.songs); }
+  state.songs.forEach((song, r) => {
+    const round = state.answers[r];
+    if (!round || !bothIn(round)) return;
+    for (const p of who) {
+      const mark = `${state.seed}:${r}:${p}`;
+      if (remembered.has(mark)) continue;
+      remembered.add(mark);
+      const a = round[p];
+      if (!a || a.mode === 'nosound') continue; // no sound: nothing to learn
+      learn(players[p], song, { artistOk: !!a.artistOk, songOk: !!a.songOk }, `${state.seed}:${r}:${song.a}|${song.t}`);
+    }
+  });
+}
+
 export function render(state, viewer, container, sendMove, ctx = {}) {
   const players = ctx.players || ['Oyuncu 1', 'Oyuncu 2'];
   const online = ctx.mode === 'online';
 
   if (state.phase === 'pick') {
     if (state.picks[viewer] != null) { // two phones: this list is in, the other phone is still choosing
-      draw(container, el('p', { class: 'hint' }, `Seçimin alındı. ${players[1 - viewer]} dinlediği sanatçıları seçiyor…`), el('div', { class: 'spinner', 'aria-hidden': 'true' }));
+      draw(container, el('p', { class: 'hint' }, state.sources.srcSecim ? `Seçimin alındı. ${players[1 - viewer]} dinlediği sanatçıları seçiyor…` : `Şarkıların hazır. ${players[1 - viewer]} için şarkılar hazırlanıyor…`), el('div', { class: 'spinner', 'aria-hidden': 'true' }));
       return null;
     }
-    keepArtistPick(container, `${state.seed}:${viewer}`, {
-      groups: pickGroups(ctx.songs),
-      playerName: players[viewer],
-      otherPicks: state.picks[1 - viewer],
-      pickMode: state.pickMode,
-      otherSources: Object.values(state.sources || {}).filter(Boolean).length - 1,
-      silent: silentArtists(ctx.songs), // every song here needs its clip
-      depth: state.ownDepth,
-      onDone: (artists, own) => sendMove({ type: 'pick', artists, own }),
+    renderStartPick(container, {
+      key: `${state.seed}:${viewer}`,
+      name: players[viewer],
+      list: !!state.sources.srcSecim,
+      smart: !!state.sources.srcAkilli,
+      send: sendMove,
+      pickOpts: {
+        groups: pickGroups(ctx.songs),
+        playerName: players[viewer],
+        otherPicks: state.picks[1 - viewer],
+        pickMode: state.pickMode,
+        otherSources: Object.values(state.sources || {}).filter(Boolean).length - 1,
+        silent: silentArtists(ctx.songs), // every song here needs its clip
+        depth: state.ownDepth,
+      },
     });
     return null;
   }
 
+  remember(state, players, online ? [viewer] : [0, 1]);
   const i = state.index;
   const n = state.songs.length;
   const song = state.songs[i];

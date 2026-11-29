@@ -1,6 +1,6 @@
 // Minimal service worker: precache the app shell, serve cache-first, fall back to network.
 // Bump VERSION whenever files change so that old caches are dropped.
-const VERSION = 'v138';
+const VERSION = 'v139';
 const CACHE = `oyun-gecesi-${VERSION}`;
 const SHELL = [
   './',
@@ -20,6 +20,7 @@ const SHELL = [
   './js/lib/words.js',
   './js/lib/songs.js',
   './js/lib/deezer.js',
+  './js/lib/taste.js',
   './js/lib/objections.js',
   './js/ui/dom.js',
   './js/ui/paint.js',
@@ -28,6 +29,7 @@ const SHELL = [
   './js/ui/handoff.js',
   './js/ui/clip.js',
   './js/ui/artist-pick.js',
+  './js/ui/start-pick.js',
   './js/ui/scoreboard.js',
   './js/ui/next.js',
   './js/ui/disputes.js',
@@ -156,6 +158,7 @@ const SHELL = [
   './tests/dogruluk-cesaret.test.js',
   './tests/sarki-suresi.test.js',
   './tests/songs.test.js',
+  './tests/taste.test.js',
   './tests/sarkiyi-bil.test.js',
   './tests/icetest.test.js',
   './tests/turn.test.js',

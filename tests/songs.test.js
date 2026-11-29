@@ -169,9 +169,9 @@ test('şarkı havuzu: işaretlenen kaynaklar eşit pay alır, kaynak yoksa kişi
       ...Array.from({ length: 5 }, (_, i) => ({ a: 'Metallica', t: `Met${i}`, s: 300, dz: 400 + i, g: 'top' })),
     ],
   };
-  assert.deepEqual(sourcesFrom({}), { srcMustafa: true, srcTurkce: false, srcSecim: false }, 'nothing ticked: the personal list');
-  assert.deepEqual(sourcesFrom({ srcBeyza: true, srcOrtak: true, srcYakin: true }), { srcMustafa: true, srcTurkce: false, srcSecim: false }, 'settings saved with sources that are gone: the personal list');
-  assert.ok(needsPick(sourcesFrom({ srcSecim: true })) && !needsPick(sourcesFrom({ srcTurkce: true })));
+  assert.deepEqual(sourcesFrom({}), { srcAkilli: true, srcMustafa: false, srcTurkce: false, srcSecim: false }, 'nothing ticked: the smart mix');
+  assert.deepEqual(sourcesFrom({ srcBeyza: true, srcOrtak: true, srcYakin: true }), { srcAkilli: true, srcMustafa: false, srcTurkce: false, srcSecim: false }, 'settings saved with sources that are gone: the smart mix');
+  assert.ok(needsPick(sourcesFrom({ srcSecim: true })) && needsPick(sourcesFrom({ srcAkilli: true })) && !needsPick(sourcesFrom({ srcTurkce: true })));
   const total = (pool, pred) => pool.tracks.filter(pred).reduce((s, t) => s + pool.weights[`${t.a}|${t.t}`], 0);
   const two = mixPool(d, { sources: sourcesFrom({ srcMustafa: true, srcTurkce: true }), favor: 'none' });
   assert.equal(two.tracks.length, 40 + 5);

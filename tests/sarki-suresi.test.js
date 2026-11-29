@@ -64,7 +64,7 @@ test('şarkı süresi: seçim tohuma göre aynı, tekrarsız, favoriler sık, se
 });
 
 test('şarkı süresi: sıra, gizli tahminler, açıklama ve sonuç', () => {
-  let s = game.setup({ rounds: 5, mode: 'normal', favor: 'none', seed: 3 }, ctx);
+  let s = game.setup({ srcMustafa: true, rounds: 5, mode: 'normal', favor: 'none', seed: 3 }, ctx);
   assert.equal(s.songs.length, 5);
   assert.equal(s.mode, 'normal');
   assert.deepEqual(game.getTurn(s), { player: 0, private: true, simultaneous: true }, 'player 0 guesses first in round 1 (one phone); two phones guess at once');
@@ -119,7 +119,7 @@ test('şarkı süresi: sıra, gizli tahminler, açıklama ve sonuç', () => {
 });
 
 test('şarkı süresi: puan farkı kazandırır, her şey eşitse berabere; zor mod sessiz şarkı seçmez', () => {
-  let s = game.setup({ rounds: 5, favor: 'none', seed: 11 }, ctx);
+  let s = game.setup({ srcMustafa: true, rounds: 5, favor: 'none', seed: 11 }, ctx);
   const run = (state, k, d0, d1) => {
     const f = k % 2;
     let t = game.applyMove(state, f, { type: 'guess', round: k, seconds: state.songs[k].s + (f === 0 ? d0 : d1) });
@@ -128,15 +128,15 @@ test('şarkı süresi: puan farkı kazandırır, her şey eşitse berabere; zor 
   };
   s = run(s, 0, 1, 9); s = run(s, 1, 1, 9); s = run(s, 2, 1, 9); s = run(s, 3, 9, 1); s = run(s, 4, 9, 1);
   assert.deepEqual(game.getResult(s), { winner: 0 }, '3-2 on rounds');
-  let d = game.setup({ rounds: 5, favor: 'none', seed: 12 }, ctx);
+  let d = game.setup({ srcMustafa: true, rounds: 5, favor: 'none', seed: 12 }, ctx);
   d = run(d, 0, 2, 4); d = run(d, 1, 4, 2); d = run(d, 2, 3, 3); d = run(d, 3, 2, 4); d = run(d, 4, 4, 2);
   assert.deepEqual(game.getResult(d), { draw: true }, 'same rounds, same total error');
-  const h = game.setup({ rounds: 15, mode: 'hard', favor: 'none', seed: 2 }, ctx);
+  const h = game.setup({ srcMustafa: true, rounds: 15, mode: 'hard', favor: 'none', seed: 2 }, ctx);
   assert.equal(h.mode, 'hard');
   assert.equal(h.clipSec, 20);
   assert.ok(h.songs.every((x) => x.p || x.dz), 'every hard-mode song can play a clip');
   assert.ok(h.songs.every((x) => !x.a.startsWith('Sessiz')));
-  assert.throws(() => game.setup({ rounds: 5 }, { songs: { tracks: [] } }), 'boş');
+  assert.throws(() => game.setup({ srcMustafa: true, rounds: 5 }, { songs: { tracks: [] } }), 'boş');
 });
 
 test('şarkı süresi: grup seçimi havuzu, seçim bitince şarkılar çekilir', () => {
@@ -162,7 +162,7 @@ test('şarkı süresi: grup seçimi havuzu, seçim bitince şarkılar çekilir',
   assert.deepEqual(game.getTurn(s), { player: 0, private: true, simultaneous: true });
   const plain = game.setup({ rounds: 5, srcMustafa: true, seed: 3 }, c);
   assert.ok(plain.songs.every((x) => x.a === 'Katatonia'), 'the personal list leaves the broad catalog out');
-  assert.equal(game.setup({ rounds: 5, seed: 3 }, c).songs.length, 5, 'no source ticked: the first list');
+  assert.equal(game.setup({ rounds: 5, seed: 3 }, c).phase, 'pick', 'no source ticked: the smart mix, made on each phone first');
   // hard mode draws a reserve and swaps a song whose sound will not load
   let h = game.setup({ rounds: 5, mode: 'hard', srcMustafa: true, seed: 4 }, c);
   assert.equal(h.reserve.length, 6);
@@ -175,9 +175,9 @@ test('şarkı süresi: grup seçimi havuzu, seçim bitince şarkılar çekilir',
   assert.throws(() => game.applyMove(h, 0, { type: 'swap', round: 1 }, c), 'sırası geçti');
   h = game.applyMove(h, 0, { type: 'guess', round: 0, seconds: 100 }, c);
   assert.throws(() => game.applyMove(h, 0, { type: 'swap', round: 0 }, c), 'Tahmin verildi');
-  assert.equal(game.setup({ rounds: 5, mode: 'normal', seed: 4 }, c).reserve.length, 0, 'no reserve without audio');
-  assert.equal(game.setup({ rounds: 5, clip: 30, seed: 1 }, c).clipSec, 30);
-  assert.equal(game.setup({ rounds: 5, seed: 1 }, c).clipSec, 20, 'default clip length');
+  assert.equal(game.setup({ srcMustafa: true, rounds: 5, mode: 'normal', seed: 4 }, c).reserve.length, 0, 'no reserve without audio');
+  assert.equal(game.setup({ srcMustafa: true, rounds: 5, clip: 30, seed: 1 }, c).clipSec, 30);
+  assert.equal(game.setup({ srcMustafa: true, rounds: 5, seed: 1 }, c).clipSec, 20, 'default clip length');
 });
 
 // ---- two phones: both guess at the same time
@@ -186,7 +186,7 @@ import { Session } from '../js/session.js';
 
 test('şarkı süresi (iki telefon): ikisi aynı anda tahmin eder, sıra beklenmez', () => {
   const on = { ...ctx, mode: 'online' };
-  let s = game.setup({ rounds: 5, mode: 'normal', favor: 'none', seed: 3 }, on);
+  let s = game.setup({ srcMustafa: true, rounds: 5, mode: 'normal', favor: 'none', seed: 3 }, on);
   const key = songKeyOf(s.songs[0]);
   s = game.applyMove(s, 1, { type: 'guess', round: 0, seconds: 200, song: key }, on); // the "second" guesser first
   assert.equal(s.phase, 'guess');
@@ -196,14 +196,14 @@ test('şarkı süresi (iki telefon): ikisi aynı anda tahmin eder, sıra beklenm
   assert.equal(s.phase, 'reveal');
   assert.deepEqual(s.guesses[0], [190, 200]);
   // one phone keeps the order
-  const local = game.setup({ rounds: 5, mode: 'normal', favor: 'none', seed: 3 }, ctx);
+  const local = game.setup({ srcMustafa: true, rounds: 5, mode: 'normal', favor: 'none', seed: 3 }, ctx);
   assert.throws(() => game.applyMove(local, 1, { type: 'guess', round: 0, seconds: 200 }, ctx), 'Sıra sende değil');
 });
 
 test('şarkı süresi (iki telefon): sessiz şarkının değişimi, onu görmeden verilen tahmini geçersiz kılar; ikinci değişim düşer', () => {
   const data = { weights: {}, tracks: Array.from({ length: 30 }, (_, i) => ({ a: `G${i}`, t: `Ş${i}`, s: 150 + i, dz: 100 + i })) };
   const on = { songs: data, mode: 'online' };
-  let s = game.setup({ rounds: 5, mode: 'hard', seed: 8 }, on);
+  let s = game.setup({ srcMustafa: true, rounds: 5, mode: 'hard', seed: 8 }, on);
   const silent = songKeyOf(s.songs[0]);
   const withGuess = game.applyMove(s, 1, { type: 'guess', round: 0, seconds: 222, song: silent }, on);
   const swapped = game.applyMove(withGuess, 0, { type: 'swap', round: 0, song: silent }, on);
@@ -216,7 +216,7 @@ test('şarkı süresi (iki telefon): sessiz şarkının değişimi, onu görmede
 test('şarkı süresi (zor, iki telefon): çalamayan telefonun "adı aç"ı iki telefonda geçer; değişimle çaprazlanınca da aynı sonuç', () => {
   const data = { weights: {}, tracks: Array.from({ length: 30 }, (_, i) => ({ a: `G${i}`, t: `Ş${i}`, s: 150 + i, dz: 100 + i })) };
   const on = { songs: data, mode: 'online' };
-  const s = game.setup({ rounds: 5, mode: 'hard', seed: 8 }, on);
+  const s = game.setup({ srcMustafa: true, rounds: 5, mode: 'hard', seed: 8 }, on);
   assert.deepEqual(s.revealed, []);
   const key = songKeyOf(s.songs[0]);
   const shown = game.applyMove(s, 1, { type: 'reveal', round: 0, song: key }, on);
@@ -231,7 +231,7 @@ test('şarkı süresi (zor, iki telefon): çalamayan telefonun "adı aç"ı iki 
   const a = game.applyMove(game.applyMove(s, 1, { type: 'guess', round: 0, seconds: 200, song: key }, on), 0, { type: 'reveal', round: 0, song: key }, on);
   const b = game.applyMove(game.applyMove(s, 0, { type: 'reveal', round: 0, song: key }, on), 1, { type: 'guess', round: 0, seconds: 200, song: key }, on);
   assert.deepEqual(a, b);
-  const normal = game.setup({ rounds: 5, mode: 'normal', seed: 8 }, on);
+  const normal = game.setup({ srcMustafa: true, rounds: 5, mode: 'normal', seed: 8 }, on);
   assert.throws(() => game.applyMove(normal, 0, { type: 'reveal', round: 0, song: songKeyOf(normal.songs[0]) }, on), 'açılamaz');
 });
 

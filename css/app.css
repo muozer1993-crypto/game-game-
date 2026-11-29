@@ -1326,3 +1326,6 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .ap-dz { margin-bottom: 10px; }
 .ap-dz:empty { margin: 0; }
 .ap-fans { color: var(--muted); font-size: 0.85em; }
+.sp-ask .input { margin: 10px 0 8px; }
+.sp-results { min-height: 44px; margin-bottom: 4px; }
+.sp-wait { text-align: center; padding: 12px 0; }

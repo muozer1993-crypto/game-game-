@@ -20,7 +20,11 @@ export const fmt = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padSt
 
 /** The song sources a game can mix; each one ticked gets an equal share of the draws. */
 export const SOURCES = [
-  { key: 'srcMustafa', label: "Mustafa'nın listesi", default: true },
+  {
+    key: 'srcAkilli', label: 'Bizi tanıyan karışım (oyun öğrendikçe kişiselleşir)', default: true,
+    help: "İlk oyunda her oyuncuya sevdiği bir sanatçıyı sorar. Şarkıyı Bil'de kimin hangi sanatçıyı bildiğini hatırlar; sonraki oyunlarda bildiğiniz sanatçıların ve onlara benzeyenlerin Deezer radyosundan, her seferinde yeni şarkılar çalar.",
+  },
+  { key: 'srcMustafa', label: "Mustafa'nın listesi", default: false },
   { key: 'srcTurkce', label: "Bilinen Türkçe şarkılar (90'lar, 2000'ler)", default: false },
   { key: 'srcSecim', label: 'Dinlediğimiz sanatçılar (oyun başında seçilir)', default: false, help: "Listede olmayan sanatçıyı Deezer'dan arayıp ekleyebilirsin; onun en bilinen şarkıları çalar." },
 ];
@@ -45,14 +49,15 @@ export const sourceSettings = () => [
     help: 'Katatonia, Opeth, Anathema, Antimatter ve benzerleri daha sık gelir.',
   },
 ];
-/** The source flags out of a game's options (every flag off → the first person's list). */
+/** The source flags out of a game's options (every flag off → the smart mix). */
 export function sourcesFrom(options = {}) {
   const out = {};
   for (const s of SOURCES) out[s.key] = !!options[s.key];
-  if (!Object.values(out).some(Boolean)) out.srcMustafa = true;
+  if (!Object.values(out).some(Boolean)) out.srcAkilli = true;
   return out;
 }
-export const needsPick = (sources) => !!(sources && sources.srcSecim);
+/** A start screen per player first: the artist list, or the smart mix being made on each phone. */
+export const needsPick = (sources) => !!(sources && (sources.srcSecim || sources.srcAkilli));
 
 const allTracks = (data) => (data && Array.isArray(data.tracks) ? data.tracks : []).filter((t) => t && t.a && t.t && Number(t.s) >= 30);
 
@@ -118,8 +123,26 @@ export const catalogArtists = (data) => sortNames(pickGroups(data).flatMap((g) =
  * @param {{ sources?: object, favor?: string, picks?: string[][], pickMode?: string, needAudio?: boolean }} opts
  * @returns {{ tracks: object[], weights: object, perSong: true, shares: object }}
  */
-export function mixPool(data, { sources = {}, favor = 'high', picks = [[], []], pickMode = 'birlesim', needAudio = false } = {}) {
+export function mixPool(data, { sources = {}, favor = 'high', picks = [[], []], pickMode = 'birlesim', needAudio = false, mix = [null, null] } = {}) {
   const parts = [];
+  if (sources.srcAkilli) {
+    // each player's smart mix holds half of this part (songs weighted by how well that player knows
+    // the artist); a song in both mixes adds up. Nothing came (first game skipped, no Deezer): the
+    // well-known Turkish songs instead
+    const lists = (Array.isArray(mix) ? mix : []).filter((l) => Array.isArray(l) && l.length);
+    const w = new Map();
+    const byKey = new Map();
+    for (const list of lists) {
+      const total = list.reduce((s, t) => s + (Number(t.k) || 1), 0);
+      for (const t of list) {
+        const k = `${t.a}|${t.t}`;
+        if (!byKey.has(k)) byKey.set(k, t);
+        w.set(k, (w.get(k) || 0) + (Number(t.k) || 1) / total);
+      }
+    }
+    if (byKey.size) parts.push({ tracks: [...byKey.values()], weightOf: (t) => w.get(`${t.a}|${t.t}`) || 0 });
+    else parts.push({ tracks: poolFor(data, { pool: 'turkce' }).tracks, weightOf: () => 1 });
+  }
   const favTable = new Map();
   for (const [k, v] of Object.entries((data && data.weights) || {})) if (Number(v) > 0) favTable.set(normKey(k), Number(v));
   const favOf = (t) => { const w = favTable.get(normKey(t.a)) || 1; return favor === 'none' ? 1 : favor === 'mid' ? Math.sqrt(w) : w; };
@@ -248,10 +271,11 @@ export function pickSongs(data, { count, favor = 'high', seed = 1, needAudio = f
  * Too few songs in the ticked sources (a couple of small bands picked): fill `all` up to `want` from
  * the personal list, so the game has its full length and its reserve. Deterministic from the seed.
  */
-export function topUp(all, data, { favor = 'high', seed = 1 } = {}, want, needAudio = false) {
+export function topUp(all, data, { favor = 'high', seed = 1, sources = null } = {}, want, needAudio = false) {
   if (all.length >= want) return all;
   const have = new Set(all.map((x) => normKey(`${x.a}|${x.t}`)));
-  const wide = mixPool(data, { sources: { srcMustafa: true }, favor, needAudio });
+  // the personal list only when that source is on; otherwise the well-known Turkish songs
+  const wide = mixPool(data, { sources: sources && !sources.srcMustafa ? { srcTurkce: true } : { srcMustafa: true }, favor, needAudio });
   const tracks = wide.tracks.filter((t) => !have.has(normKey(`${t.a}|${t.t}`)) && (!needAudio || hasAudio(t)));
   if (tracks.length) all.push(...pickSongs({ ...wide, tracks }, { count: want - all.length, favor: 'high', seed: seed + 1, needAudio }));
   return all;
@@ -265,12 +289,14 @@ export function topUp(all, data, { favor = 'high', seed = 1 } = {}, want, needAu
 export const OWN_MAX_BYTES = 12000;
 export function packOwn(tracks, maxBytes = OWN_MAX_BYTES) {
   const by = new Map();
+  const ids = new Map();
   for (const t of tracks || []) {
     if (!t || !t.a || !t.t || !t.dz) continue;
     if (!by.has(t.a)) by.set(t.a, []);
-    by.get(t.a).push([t.dz, t.s, t.t]);
+    if (Number.isInteger(t.ai)) ids.set(t.a, t.ai);
+    by.get(t.a).push(t.k ? [t.dz, t.s, t.t, t.k] : [t.dz, t.s, t.t]);
   }
-  const groups = [...by].map(([a, list]) => ({ a, t: list }));
+  const groups = [...by].map(([a, list]) => (ids.has(a) ? { a, i: ids.get(a), t: list } : { a, t: list }));
   // bytes as they go over the link (UTF-8: ş, ı and ğ take two, emoji and kana more)
   const size = (x) => (typeof TextEncoder === 'function' ? new TextEncoder().encode(JSON.stringify(x)).length : JSON.stringify(x).length * 3);
   while (groups.length && size(groups) > maxBytes) {
@@ -290,14 +316,18 @@ export function unpackOwn(own) {
     if (!g || typeof g.a !== 'string' || !Array.isArray(g.t)) continue;
     const a = g.a.trim().slice(0, 80);
     if (!a) continue;
+    const ai = Number.isInteger(g.i) && g.i > 0 ? g.i : null;
     for (const x of g.t.slice(0, 100)) {
       if (!Array.isArray(x)) continue;
-      const [dz, s, t] = x;
+      const [dz, s, t, k] = x;
       if (!Number.isInteger(dz) || dz <= 0 || !Number.isFinite(s) || s < 30 || s > 1800 || typeof t !== 'string' || !t.trim()) continue;
       const key = `${normKey(a)}|${normKey(t)}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ a, t: t.trim().slice(0, 120), s: Math.round(s), dz, g: 'dz', w: 0 });
+      const song = { a, t: t.trim().slice(0, 120), s: Math.round(s), dz, g: 'dz', w: 0 };
+      if (ai) song.ai = ai;
+      if (Number.isInteger(k) && k >= 1 && k <= 9) song.k = k;
+      out.push(song);
       if (out.length >= 400) return out;
     }
   }
@@ -326,6 +356,7 @@ export function compact(t) {
   const song = { a: String(t.a), t: String(t.t), s: Math.round(Number(t.s)) };
   if (t.p) song.p = String(t.p);
   if (t.dz) song.dz = Number(t.dz);
+  if (Number.isInteger(t.ai)) song.ai = t.ai; // the Deezer artist (the smart mix learns by it)
   return song;
 }
 
