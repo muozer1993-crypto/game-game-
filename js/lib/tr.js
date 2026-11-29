@@ -63,7 +63,7 @@ function spokenTail(digits) {
  *   nameSuffix('Ayşe', 'e')   -> "Ayşe'ye"      (dative: -e/-a/-ye/-ya)
  *   nameSuffix('Ali', 'in')   -> "Ali'nin"      (genitive: -in/-ın/-un/-ün/-nin...)
  *   nameSuffix('Ali', 'i')    -> "Ali'yi"       (accusative: -i/-ı/-u/-ü/-yi...)
- * The sound comes from the last letter or number: a trailing emoji or mark is skipped (Beyza 💜'ya).
+ * The sound comes from the last letter or number: a trailing emoji or mark is skipped (Derya 💜'ya).
  */
 export function nameSuffix(name, kind) {
   const n = String(name).trim();

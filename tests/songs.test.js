@@ -1,5 +1,5 @@
 import { test, assert } from './runner.js';
-import { poolFor, mixPool, sourcesFrom, needsPick, pickSongs, catalogArtists, pickGroups, artistOptions, songOptions, listTracks, hasAudio, commonArtists, normalizeAnswer, editDistance, answerMatches, titleMatches, artistMatches, topUp, silentArtists, noSharedPick } from '../js/lib/songs.js';
+import { poolFor, mixPool, sourcesFrom, needsPick, pickSongs, catalogArtists, pickGroups, artistOptions, songOptions, listTracks, hasAudio, normalizeAnswer, editDistance, answerMatches, titleMatches, artistMatches, topUp, silentArtists, noSharedPick } from '../js/lib/songs.js';
 
 const data = {
   weights: { Katatonia: 3 },
@@ -98,38 +98,18 @@ test('şarkı havuzu: seçim tohumla aynı, ses gerekince sessizler elenir, şı
   assert.deepEqual(small, ['Only'], 'a pool with one band and no data to fill from gives one option');
 });
 
-test('şarkı havuzu: iki kişinin listeleri, ortak gruplar ve ortak şarkıların ağırlığı', () => {
-  const two = {
-    weights: {}, catalog: ['Katatonia', 'Metallica', 'Hayko Cepkin'],
+test('şarkı havuzu: kişisel liste, w alanı olmayan eski şarkı ve katalog şarkıları ayrı', () => {
+  const d = {
+    weights: {}, catalog: ['Katatonia', 'Metallica'],
     tracks: [
-      ...Array.from({ length: 6 }, (_, i) => ({ a: 'Katatonia', t: `Kata ${i}`, s: 200 + i, dz: 1 + i, g: 'fav', w: i === 0 ? 3 : 1 })),
-      ...Array.from({ length: 4 }, (_, i) => ({ a: 'Hayko Cepkin', t: `Hayko ${i}`, s: 210 + i, p: 'https://p/x', g: 'mix', w: i < 2 ? 3 : 1 })),
-      ...Array.from({ length: 5 }, (_, i) => ({ a: 'Zara', t: `Zara ${i}`, s: 220 + i, p: 'https://p/y', g: 'fr', w: 2 })),
-      { a: 'Hayko Cepkin', t: 'Sadece beyz', s: 230, p: 'https://p/z', g: 'fr', w: 2 },
+      ...Array.from({ length: 6 }, (_, i) => ({ a: 'Katatonia', t: `Kata ${i}`, s: 200 + i, dz: 1 + i, g: 'sp', w: 1 })),
       ...Array.from({ length: 6 }, (_, i) => ({ a: 'Metallica', t: `Met ${i}`, s: 300 + i, dz: 200 + i, g: 'top' })),
-      ...Array.from({ length: 6 }, (_, i) => ({ a: 'Katatonia', t: `Kata top ${i}`, s: 240 + i, dz: 400 + i, g: 'top' })),
       { a: 'Old', t: 'no w field', s: 100, dz: 999, g: 'mix' },
     ],
   };
-  assert.equal(listTracks(two, 1).length, 6 + 4 + 1, 'first person: w bit 1, plus a legacy song without w');
-  assert.equal(listTracks(two, 2).length, 1 + 2 + 5 + 1, 'second person: w bit 2');
-  assert.deepEqual([...commonArtists(two)].sort(), ['hayko cepkin', 'katatonia']);
-  const mine = poolFor(two, { pool: 'liste' });
+  assert.equal(listTracks(d).length, 6 + 1, 'w bit 1, plus a legacy song without w');
+  const mine = poolFor(d, { pool: 'liste' });
   assert.ok(mine.tracks.every((t) => (t.w || 1) & 1) && mine.tracks.every((t) => t.g !== 'top'));
-  const theirs = poolFor(two, { pool: 'arkadas' });
-  assert.equal(theirs.tracks.length, 9);
-  assert.ok(theirs.tracks.every((t) => t.w & 2));
-  const both = poolFor(two, { pool: 'ikisi' });
-  assert.ok(both.tracks.every((t) => t.a === 'Katatonia' || t.a === 'Hayko Cepkin'), 'only bands on both lists');
-  assert.equal(both.tracks.length, 6 + 4 + 1 + 6, 'both lists and the catalog songs of those bands');
-  assert.equal(both.weights['Hayko Cepkin|Hayko 0'], 3 * both.weights['Hayko Cepkin|Hayko 2'], 'a song on both lists weighs 3× within its band');
-  assert.equal(both.weights['Katatonia|Kata 0'], 3 * both.weights['Katatonia|Kata top 1']);
-  assert.ok(Math.abs(both.weights['Hayko Cepkin|Hayko 2'] * 5 - both.weights['Katatonia|Kata 1'] * 12) < 1e-6, 'bands share the draws equally whatever their song counts');
-  let shared = 0;
-  for (let seed = 1; seed <= 40; seed++) shared += pickSongs(both, { count: 5, seed }).filter((s) => /^(Kata 0|Hayko [01])$/.test(s.t)).length;
-  assert.ok(shared > 40 * 5 * (3 / 17) * 1.5, `the three shared songs come up more than their share (${shared})`);
-  const little = poolFor({ tracks: [{ a: 'A', t: 'x', s: 100, w: 3 }, { a: 'B', t: 'y', s: 100, w: 1 }, { a: 'C', t: 'z', s: 100, w: 2 }] }, { pool: 'ikisi' });
-  assert.equal(little.tracks.length, 3, 'under ten songs in common: both lists together');
 });
 
 test('yazılı cevap: Türkçe harfler, yazım hatası, fazladan kelime ve kısa adlar', () => {
@@ -158,60 +138,50 @@ test('yazılı cevap: Türkçe harfler, yazım hatası, fazladan kelime ve kısa
   assert.ok(answerMatches('Go', 'Go') && !answerMatches('Got', 'Go'));
 });
 
-test('şarkı havuzu: Beyza\'ya yakınlar bayrağı, bölümlü seçim listesi ve yalnız aramayla gelen kuyruk', () => {
+test('şarkı havuzu: bölümlü seçim listesi ve yalnız aramayla gelen kuyruk', () => {
   const d = {
-    people: ['Mustafa', 'Beyza'], weights: { Katatonia: 3 }, catalog: ['Metallica'], catalogTR: ['Tarkan'],
+    people: ['Mustafa'], weights: { Katatonia: 3 }, catalog: ['Metallica'], catalogTR: ['Tarkan'],
     tracks: [
-      ...Array.from({ length: 6 }, (_, i) => ({ a: 'Katatonia', t: `K${i}`, s: 200, dz: 1 + i, g: 'sp', w: 1, y: i < 2 ? 1 : 0 })),
-      ...Array.from({ length: 3 }, (_, i) => ({ a: 'Mode XL', t: `M${i}`, s: 200, dz: 10 + i, g: 'sp', w: 1, y: 1 })),
+      ...Array.from({ length: 6 }, (_, i) => ({ a: 'Katatonia', t: `K${i}`, s: 200, dz: 1 + i, g: 'sp', w: 1 })),
+      ...Array.from({ length: 3 }, (_, i) => ({ a: 'Mode XL', t: `M${i}`, s: 200, dz: 10 + i, g: 'sp', w: 1 })),
       { a: 'Tek Şarkı', t: 'bir', s: 200, dz: 20, g: 'sp', w: 1 },
       { a: 'İki Şarkı', t: 'bir', s: 200, dz: 21, g: 'sp', w: 1 }, { a: 'İki Şarkı', t: 'iki', s: 200, dz: 22, g: 'sp', w: 1 },
-      { a: 'Zara', t: 'Z', s: 200, p: 'u', g: 'fr', w: 2 },
       ...Array.from({ length: 4 }, (_, i) => ({ a: 'Metallica', t: `Met ${i}`, s: 300, dz: 200 + i, g: 'top' })),
       ...Array.from({ length: 4 }, (_, i) => ({ a: 'Tarkan', t: `T ${i}`, s: 300, dz: 300 + i, g: 'tr' })),
     ],
   };
-  const yakin = poolFor(d, { pool: 'yakin' });
-  assert.deepEqual(yakin.tracks.map((t) => t.t).sort(), ['K0', 'K1', 'M0', 'M1', 'M2'], 'only the flagged songs of the first list');
   const turkce = poolFor(d, { pool: 'turkce' });
   assert.ok(turkce.tracks.every((t) => t.a === 'Tarkan') && turkce.tracks.length === 4);
   const groups = pickGroups(d);
-  assert.deepEqual(groups.map((g) => g.title), ["Beyza'nın listesi", "Mustafa'nın listesi", 'Türkçe (bilinenler)', 'Katalog', 'Diğer (ara)']);
-  assert.deepEqual(groups[0].artists, ['Zara']);
-  assert.deepEqual(groups[1].artists, ['Katatonia'], 'five or more songs, or a favourite weight');
-  assert.deepEqual(groups[4].artists, ['İki Şarkı', 'Mode XL'], 'the 2–4-song tail is search-only; one-song bands are left out');
-  assert.ok(groups[4].searchOnly);
-  assert.deepEqual(catalogArtists(d), ['İki Şarkı', 'Katatonia', 'Metallica', 'Mode XL', 'Tarkan', 'Zara'], 'the search-only tail is still pickable');
+  assert.deepEqual(groups.map((g) => g.title), ["Mustafa'nın listesi", 'Türkçe (bilinenler)', 'Katalog', 'Diğer (ara)']);
+  assert.deepEqual(groups[0].artists, ['Katatonia'], 'five or more songs, or a favourite weight');
+  assert.deepEqual(groups[3].artists, ['İki Şarkı', 'Mode XL'], 'the 2–4-song tail is search-only; one-song bands are left out');
+  assert.ok(groups[3].searchOnly);
+  assert.deepEqual(catalogArtists(d), ['İki Şarkı', 'Katatonia', 'Metallica', 'Mode XL', 'Tarkan'], 'the search-only tail is still pickable');
 });
 
-test('şarkı havuzu: işaretlenen kaynaklar eşit pay alır, kaynak yoksa ilk liste, grup seçimi gerektiği gibi', () => {
+test('şarkı havuzu: işaretlenen kaynaklar eşit pay alır, kaynak yoksa kişisel liste, grup seçimi gerektiği gibi', () => {
   const d = {
-    people: ['Mustafa', 'Beyza'], weights: { Katatonia: 3 }, catalog: ['Metallica'], catalogTR: ['Tarkan'],
+    people: ['Mustafa'], weights: { Katatonia: 3 }, catalog: ['Metallica'], catalogTR: ['Tarkan'],
     tracks: [
-      ...Array.from({ length: 40 }, (_, i) => ({ a: i < 10 ? 'Katatonia' : `Band ${i}`, t: `M${i}`, s: 200, dz: 1 + i, g: 'sp', w: 1, y: i % 4 === 0 ? 1 : 0 })),
-      ...Array.from({ length: 4 }, (_, i) => ({ a: 'Zara', t: `Z${i}`, s: 200, p: 'u', g: 'fr', w: 2 })),
-      { a: 'Hayko Cepkin', t: 'Ortak', s: 200, p: 'u', g: 'jt', w: 3, j: 1 },
+      ...Array.from({ length: 40 }, (_, i) => ({ a: i < 10 ? 'Katatonia' : `Band ${i}`, t: `M${i}`, s: 200, dz: 1 + i, g: 'sp', w: 1 })),
       ...Array.from({ length: 5 }, (_, i) => ({ a: 'Tarkan', t: `T${i}`, s: 300, dz: 300 + i, g: 'tr' })),
       ...Array.from({ length: 5 }, (_, i) => ({ a: 'Metallica', t: `Met${i}`, s: 300, dz: 400 + i, g: 'top' })),
     ],
   };
-  assert.deepEqual(sourcesFrom({}), { srcMustafa: true, srcYakin: false, srcBeyza: false, srcOrtak: false, srcTurkce: false, srcSecim: false }, 'nothing ticked: the first list');
-  assert.ok(needsPick(sourcesFrom({ srcSecim: true })) && !needsPick(sourcesFrom({ srcBeyza: true })));
+  assert.deepEqual(sourcesFrom({}), { srcMustafa: true, srcTurkce: false, srcSecim: false }, 'nothing ticked: the personal list');
+  assert.deepEqual(sourcesFrom({ srcBeyza: true, srcOrtak: true, srcYakin: true }), { srcMustafa: true, srcTurkce: false, srcSecim: false }, 'settings saved with sources that are gone: the personal list');
+  assert.ok(needsPick(sourcesFrom({ srcSecim: true })) && !needsPick(sourcesFrom({ srcTurkce: true })));
   const total = (pool, pred) => pool.tracks.filter(pred).reduce((s, t) => s + pool.weights[`${t.a}|${t.t}`], 0);
-  const two = mixPool(d, { sources: sourcesFrom({ srcMustafa: true, srcBeyza: true }), favor: 'none' });
-  assert.equal(two.tracks.length, 40 + 4 + 1, 'the union, the shared song once');
-  assert.ok(Math.abs(total(two, (t) => t.w === 1) - 500 * 40 / 41) < 1e-6, 'the big list gets half of the draws (41 songs, one of them shared)');
-  assert.ok(Math.abs(total(two, (t) => t.w === 2) - 400) < 1e-6 && Math.abs(two.weights['Hayko Cepkin|Ortak'] - (500 / 41 + 100)) < 1e-6, 'the small list the other half; a song on both lists adds up');
+  const two = mixPool(d, { sources: sourcesFrom({ srcMustafa: true, srcTurkce: true }), favor: 'none' });
+  assert.equal(two.tracks.length, 40 + 5);
+  assert.ok(Math.abs(total(two, (t) => t.w === 1) - 500) < 1e-6 && Math.abs(total(two, (t) => t.g === 'tr') - 500) < 1e-6, 'each ticked source gets half of the draws whatever its size');
   const fav = mixPool(d, { sources: sourcesFrom({ srcMustafa: true }), favor: 'high' });
-  assert.ok(fav.weights['Katatonia|M0'] > 2.9 * fav.weights['Band 20|M20'], 'favourite weights apply inside the first list');
-  const yakin = mixPool(d, { sources: sourcesFrom({ srcYakin: true }) });
-  assert.ok(yakin.tracks.length === 10 && yakin.tracks.every((t) => t.y));
-  const three = mixPool(d, { sources: sourcesFrom({ srcOrtak: true, srcTurkce: true, srcBeyza: true }) });
-  for (const pred of [(t) => t.j, (t) => t.g === 'tr', (t) => t.w & 2]) assert.ok(total(three, pred) > 333 - 1e-6, 'each source at least a third (the shared song counts twice)');
+  assert.ok(fav.weights['Katatonia|M0'] > 2.9 * fav.weights['Band 20|M20'], 'favourite weights apply inside the personal list');
   const picks = mixPool(d, { sources: sourcesFrom({ srcSecim: true }), picks: [['Metallica'], ['Tarkan']] });
   assert.deepEqual([...new Set(picks.tracks.map((t) => t.a))].sort(), ['Metallica', 'Tarkan']);
   const noPicks = mixPool(d, { sources: sourcesFrom({ srcSecim: true }), picks: [[], []] });
-  assert.ok(noPicks.tracks.length === 41, 'nobody picked anything: the first list');
+  assert.ok(noPicks.tracks.length === 40, 'nobody picked anything: the personal list');
   const drawn = pickSongs(two, { count: 10, seed: 3 });
   assert.equal(drawn.length, 10);
 });

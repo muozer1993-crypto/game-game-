@@ -307,7 +307,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       return null;
     }
     const i = state.guessed[viewer];
-    // the clitic follows the suffixed name's last vowel: Kemal'e de, Beyza'ya da
+    // the clitic follows the suffixed name's last vowel: Kemal'e de, Derya'ya da
     const toOpp = nameSuffix(players[opp], 'e');
     draw(container,
       el('div', { class: 'status-line' }, el('strong', {}, `${players[viewer]}, ${nameSuffix(players[opp], 'in')} cevabını tahmin et`)),

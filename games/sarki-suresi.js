@@ -26,7 +26,7 @@ export const meta = {
     'İki telefonda şarkı ikinize birden gelir, ikiniz aynı anda tahmin edersiniz (kimse beklemez); ikiniz de girince sonuç açılır. Sonraki şarkıya odayı kuran geçer, öbürü "Hazırım" der.',
     'Tek telefonda önce biri tahminini gizlice girer ve telefonu verir, sonra öbürü girer; ardından ikiniz de sonucu görürsünüz. İlk tahmin eden her şarkıda değişir.',
     'Süreyi dakika ve saniye olarak art arda yazarsın: 4 3 2 → 4:32. Oyun sonunda çok tur alan kazanır; eşitlikte tahminlerinin gerçek süreden toplam sapması az olan kazanır.',
-    'Şarkı havuzu: işaretlediğin kaynaklar eşit pay alır: Mustafa\'nın listesi (favori ayarına göre Katatonia, Opeth, Anathema, Antimatter sık), Beyza\'nın listeleri, "beyz ve mu" ortak listesi, bilinen Türkçe şarkılar, Mustafa\'nın listesinden Beyza\'ya yakınlar, ya da oyun başında ikinizin işaretlediği gruplar (yarısı birinin, yarısı öbürünün seçtiklerinden; gruplar kendi aralarında eşit, ikinizin de seçtiği gruplar iki pay alır). Zor modda sesi olmayan şarkı çıkmaz.',
+    'Şarkı havuzu: işaretlediğin kaynaklar eşit pay alır: Mustafa\'nın listesi (favori ayarına göre Katatonia, Opeth, Anathema, Antimatter sık), bilinen Türkçe şarkılar, ya da oyun başında ikinizin işaretlediği gruplar (yarısı birinin, yarısı öbürünün seçtiklerinden; gruplar kendi aralarında eşit, ikinizin de seçtiği gruplar iki pay alır). Zor modda sesi olmayan şarkı çıkmaz.',
   ].join('\n'),
   data: ['songs'],
   handoffNote: 'Tahminler gizli: ekranı yalnızca sırası gelen görmeli.',

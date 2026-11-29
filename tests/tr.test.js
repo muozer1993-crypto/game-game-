@@ -90,8 +90,8 @@ test('tr: sayıyla, işaretle ya da yabancı harfle biten isimler', () => {
   assert.equal(nameSuffix('Oyuncu 12', 'de'), "Oyuncu 12'de");
   assert.equal(nameSuffix('Oyuncu 0', 'e'), "Oyuncu 0'a");
   // a trailing emoji or mark is skipped for the sound
-  assert.equal(nameSuffix('Beyza 💜', 'e'), "Beyza 💜'ya");
-  assert.equal(nameSuffix('Beyza 💜', 'in'), "Beyza 💜'nın");
+  assert.equal(nameSuffix('Derya 💜', 'e'), "Derya 💜'ya");
+  assert.equal(nameSuffix('Derya 💜', 'in'), "Derya 💜'nın");
   assert.equal(nameSuffix('Ece ✨', 'de'), "Ece ✨'de");
   assert.equal(nameSuffix('💜', 'de'), "💜'de");
   // x is voiceless; the last word of a two-word name decides

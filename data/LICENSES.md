@@ -46,9 +46,8 @@ Bu proje için yazılmış özgün genel kültür soruları ve Tabu kartları. L
 
 ## sarkilar.json (Şarkı Süresi)
 
-Şarkı adı, grup, süre, tür ve popülerlik bilgileri: oyuncuların kendi Spotify listelerinin Exportify
-dışa aktarımları (Mustafa'nın "mix" listesi ve "beyz ve mu" ortak listesi), Beyza'nın sekiz listesinin
-herkese açık embed sayfaları ve Deezer'ın açık API'si (https://developers.deezer.com) — papaz2026
+Şarkı adı, grup, süre, tür ve popülerlik bilgileri: Mustafa'nın Spotify listesinin Exportify dışa
+aktarımı ve Deezer'ın açık API'si (https://developers.deezer.com) — papaz2026
 dizinindeki 191 grubun ve seçilmiş Türkçe sanatçıların en bilinen şarkıları buradan alındı. Dosyada yalnızca üst veri (ad, grup, süre, kimlik,
 Spotify örnek bağlantısı) vardır; ses dosyası depoda tutulmaz. Zor modda çalan 10 saniyelik örnek,
 Spotify'ın (`p.scdn.co`) ya da Deezer'ın kendi sunucusundan oynatma anında yüklenir.

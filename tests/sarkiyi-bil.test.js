@@ -2,12 +2,11 @@ import { test, assert } from './runner.js';
 import game, { pointsFor, speedFactor, scoreOf, ARTIST_POINTS, SONG_POINTS, RESERVE } from '../games/sarkiyi-bil.js';
 
 const fixture = {
-  people: ['Mustafa', 'Beyza'], weights: {}, catalog: ['Katatonia', 'Opeth', 'Tool'],
+  people: ['Mustafa'], weights: {}, catalog: ['Katatonia', 'Opeth', 'Tool'],
   tracks: [
     ...Array.from({ length: 10 }, (_, i) => ({ a: 'Katatonia', t: `Kata ${i}`, s: 200 + i, dz: 1 + i, g: 'sp', w: 1 })),
     ...Array.from({ length: 10 }, (_, i) => ({ a: 'Opeth', t: `Opeth ${i}`, s: 400 + i, dz: 100 + i, g: 'sp', w: 1 })),
     ...Array.from({ length: 10 }, (_, i) => ({ a: 'Tool', t: `Tool ${i}`, s: 500 + i, dz: 300 + i, g: 'top' })),
-    ...Array.from({ length: 6 }, (_, i) => ({ a: 'Zara', t: `Zara ${i}`, s: 210 + i, p: 'https://p/z', g: 'fr', w: 2 })),
     { a: 'Quiet', t: 'Silent song', s: 100, dz: 999, np: 1, g: 'sp', w: 1 },
   ],
 };
@@ -24,7 +23,7 @@ test('şarkıyı bil: puanlar dinlenen süreyle 2 kattan 1 kata iner, şık yaln
 });
 
 test('şarkıyı bil: aynı şarkı ikisine, önce basan grubu sonra şarkıyı yazar, öbürü de cevaplar, şıklar, süre dolması, sonuç', () => {
-  let s = game.setup({ rounds: 5, clip: 20, limit: 60, srcMustafa: true, srcBeyza: true, seed: 5 }, ctx);
+  let s = game.setup({ rounds: 5, clip: 20, limit: 60, srcMustafa: true, seed: 5 }, ctx);
   assert.equal(s.songs.length, 5);
   assert.equal(s.reserve.length, RESERVE);
   assert.ok(s.songs.concat(s.reserve).every((x) => x.a !== 'Quiet' && x.a !== 'Tool'), 'only songs with a clip, only the ticked sources');
