@@ -52,6 +52,13 @@ dizinindeki 191 grubun ve seçilmiş Türkçe sanatçıların en bilinen şarkı
 Spotify örnek bağlantısı) vardır; ses dosyası depoda tutulmaz. Zor modda çalan 10 saniyelik örnek,
 Spotify'ın (`p.scdn.co`) ya da Deezer'ın kendi sunucusundan oynatma anında yüklenir.
 
+## vendor/fonts/ (Baloo 2)
+
+Başlıklardaki yazı tipi: **Baloo 2** (800 kalınlığı, Latin ve Latin Extended alt kümeleri, woff2) —
+Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2). Lisans: SIL Open Font
+License 1.1; tam metin `vendor/fonts/baloo-2.LICENSE`. Dosyalar Fontsource'un `@fontsource/baloo-2`
+5.3.0 npm paketinden alındı, değiştirilmedi.
+
 ## vendor/peerjs.min.js
 
 PeerJS 1.5.5 — MIT, Copyright (c) 2015 Michelle Bu and Eric Zhang. Lisans metni:

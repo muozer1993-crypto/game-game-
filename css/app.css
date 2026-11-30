@@ -1,16 +1,32 @@
-/* Oyun Gecesi — mobile-first, light/dark via CSS variables. */
+/* Oyun Gecesi — "Renkli kategoriler": every game category has its own colour (its menu section and tiles
+   and, while one of its games is open, the topbar, scoreboard and buttons). Mobile-first, light/dark via
+   CSS variables. */
+
+/* Baloo 2 (SIL OFL 1.1, vendor/fonts, see data/LICENSES.md): the playful face of the headings, in its
+   800 weight only; body text stays the system font. Two subsets: Turkish takes ğ, ş and İ from Latin Extended. */
+@font-face {
+  font-family: 'Baloo 2'; font-style: normal; font-weight: 800; font-display: swap;
+  src: url(../vendor/fonts/baloo-2-latin-800-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Baloo 2'; font-style: normal; font-weight: 800; font-display: swap;
+  src: url(../vendor/fonts/baloo-2-latin-ext-800-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
-  --bg: #f6f7fb;
-  --fg: #1b1d24;
-  --muted: #5f6673; /* 4.9:1 even on --secondary fills */
+  --bg: #f6f4fb;
+  --fg: #1d1a2c;
+  --muted: #5d5870; /* 5.6:1 even on --secondary fills */
   --card: #ffffff;
-  --border: #dfe3ec;
-  --primary: #2f62e8; /* white text on it: 5.2:1 */
-  --primary-fg: #ffffff;
-  --secondary: #e9edf7;
-  --secondary-fg: #1b1d24;
-  --key: #d9dee8;
-  --key-fg: #1b1d24;
+  --border: #e3deef;
+  --secondary: #ece8f6;
+  --secondary-fg: #1d1a2c;
+  --btn-lip: #d2cbe3; /* the chunky edge under a button */
+  --key: #dcd7ea;
+  --key-fg: #1d1a2c;
+  --key-lip: #bcb4d1;
   --correct: #2e7d32;
   --correct-text: #2e7d32; /* green as small text on the page background (dark themes need a lighter one) */
   --present: #9a6700;
@@ -24,26 +40,52 @@
   --danger-fg: #ffffff; /* text on a --danger fill */
   --key-absent: #5f6470; /* a ruled-out key sits back from the untried ones */
   --key-absent-fg: #ffffff;
-  --tile-border: #b9c0cf;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --tile-border: #bdb6d0;
+  --switch-off: #8f88a6; /* an unticked switch: 3.4:1 on the card */
+  --radius: 14px; /* buttons (cards round off more: 18px) */
+  --shadow: 0 1px 2px rgba(45, 25, 95, 0.06), 0 8px 20px -12px rgba(45, 25, 95, 0.25);
+  --font-display: 'Baloo 2', ui-rounded, 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%235d5870' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%235d5870' stroke-width='2.2'/%3E%3Cpath d='M13 13l4.2 4.2' stroke='%235d5870' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  /* the colours: a deep "solid" (fills under --on-solid text, accent text on the page: 5.4:1 or more
+     even on --secondary) and a bright "vivid" for tints, tile edges and badges */
+  --on-solid: #ffffff;
+  --c-brand: #4f38d4;
+  --c-brand-vivid: #7a5cff;
+  --c-kelime: #19743f; /* kelime oyunları: green */
+  --c-kelime-vivid: #22c55e;
+  --c-tanisma: #bc2864; /* soru-cevap: pink */
+  --c-tanisma-vivid: #f0468a;
+  --c-zeka: #8230c9; /* zekâ ve refleks: purple */
+  --c-zeka-vivid: #a855f7;
+  --c-masa: #1f5fd6; /* tahta oyunları: blue */
+  --c-masa-vivid: #3b82f6;
+  --c-kart: #b63d0b; /* kart, zar ve taş: orange */
+  --c-kart-vivid: #fb7a24;
+  --c-fav: #8a5a00; /* favourites, the tournament and the scores: gold (this is its ink) */
+  --c-fav-vivid: #f5b301;
+  --c-fav-fill: #f4b41a; /* gold is bright only under dark text */
+  --c-fav-on: #2b1d00;
+  --star: #a87400; /* a starred game: 3:1 or more on the tiles */
+  --shadow-base: transparent; /* coloured shadows fade out (dark: into black, no glow on the dark page) */
+  --badge-mix: 0%; /* emoji badges: white here; dark themes lift them to a mid tone, so black emoji (⚫ ♟️) still show */
   /* light first, but the app supports dark itself (see @media below): this keeps browsers'
      forced dark modes (Chrome/Samsung Internet) from re-colouring the pages and images */
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #15171c;
-    --fg: #ecedf1;
-    --muted: #9aa0ad;
-    --card: #1f2229;
-    --border: #2f333d;
-    --primary: #5b8cff;
-    --primary-fg: #0d1117;
-    --secondary: #2a2e38;
-    --secondary-fg: #ecedf1;
-    --key: #3a3f4b;
-    --key-fg: #ecedf1;
+    --bg: #14111d;
+    --fg: #f2eefb;
+    --muted: #aaa3c0;
+    --card: #1f1a2c;
+    --border: #342d47;
+    --secondary: #2b2540;
+    --secondary-fg: #f2eefb;
+    --btn-lip: #0d0a14;
+    --key: #3b3452;
+    --key-fg: #f2eefb;
+    --key-lip: #17131f;
     --correct: #2f8a35;
     --correct-text: #5cb862;
     --present: #a8761a;
@@ -52,28 +94,52 @@
     --p-red-text: #ff6b6b;
     --p-blue-text: #7aa2ff;
     --p-yellow-text: #e0b13a;
-    --absent: #4a4f5a;
+    --absent: #4b4560;
     --danger: #ff6b6b;
     --danger-fg: #0d1117; /* white on this light red is 2.8:1 */
-    --key-absent: #1f2229;
-    --key-absent-fg: #858a96;
-    --tile-border: #3f4452;
-    --shadow: none;
+    --key-absent: #1f1a2c;
+    --key-absent-fg: #8a83a0;
+    --tile-border: #463e5c;
+    --switch-off: #736b8f;
+    --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 22px -14px rgba(0, 0, 0, 0.75);
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%23aaa3c0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%23aaa3c0' stroke-width='2.2'/%3E%3Cpath d='M13 13l4.2 4.2' stroke='%23aaa3c0' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    /* dark: light "solids" under dark text (8:1 or more), deeper "vivids" for the tinted surfaces */
+    --on-solid: #15111f;
+    --c-brand: #b3a6ff;
+    --c-brand-vivid: #7f6cf0;
+    --c-kelime: #74d99c;
+    --c-kelime-vivid: #2fae62;
+    --c-tanisma: #f797bf;
+    --c-tanisma-vivid: #d9497f;
+    --c-zeka: #d0a3ff;
+    --c-zeka-vivid: #9b5de5;
+    --c-masa: #8db6ff;
+    --c-masa-vivid: #4c84f0;
+    --c-kart: #ffaf73;
+    --c-kart-vivid: #e9762c;
+    --c-fav: #ffd166;
+    --c-fav-vivid: #e0a800;
+    --c-fav-fill: #ffd166;
+    --c-fav-on: #15111f;
+    --star: #ffd166;
+    --shadow-base: #000;
+    --badge-mix: 40%;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #15171c;
-  --fg: #ecedf1;
-  --muted: #9aa0ad;
-  --card: #1f2229;
-  --border: #2f333d;
-  --primary: #5b8cff;
-  --primary-fg: #0d1117;
-  --secondary: #2a2e38;
-  --secondary-fg: #ecedf1;
-  --key: #3a3f4b;
-  --key-fg: #ecedf1;
+  --bg: #14111d;
+  --fg: #f2eefb;
+  --muted: #aaa3c0;
+  --card: #1f1a2c;
+  --border: #342d47;
+  --secondary: #2b2540;
+  --secondary-fg: #f2eefb;
+  --btn-lip: #0d0a14;
+  --key: #3b3452;
+  --key-fg: #f2eefb;
+  --key-lip: #17131f;
   --correct: #2f8a35;
   --correct-text: #5cb862;
   --present: #a8761a;
@@ -82,18 +148,64 @@
   --p-red-text: #ff6b6b;
   --p-blue-text: #7aa2ff;
   --p-yellow-text: #e0b13a;
-  --absent: #4a4f5a;
+  --absent: #4b4560;
   --danger: #ff6b6b;
   --danger-fg: #0d1117;
-  --key-absent: #1f2229;
-  --key-absent-fg: #858a96;
-  --tile-border: #3f4452;
-  --shadow: none;
+  --key-absent: #1f1a2c;
+  --key-absent-fg: #8a83a0;
+  --tile-border: #463e5c;
+  --switch-off: #736b8f;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 22px -14px rgba(0, 0, 0, 0.75);
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%23aaa3c0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%23aaa3c0' stroke-width='2.2'/%3E%3Cpath d='M13 13l4.2 4.2' stroke='%23aaa3c0' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --on-solid: #15111f;
+  --c-brand: #b3a6ff;
+  --c-brand-vivid: #7f6cf0;
+  --c-kelime: #74d99c;
+  --c-kelime-vivid: #2fae62;
+  --c-tanisma: #f797bf;
+  --c-tanisma-vivid: #d9497f;
+  --c-zeka: #d0a3ff;
+  --c-zeka-vivid: #9b5de5;
+  --c-masa: #8db6ff;
+  --c-masa-vivid: #4c84f0;
+  --c-kart: #ffaf73;
+  --c-kart-vivid: #e9762c;
+  --c-fav: #ffd166;
+  --c-fav-vivid: #e0a800;
+  --c-fav-fill: #ffd166;
+  --c-fav-on: #15111f;
+  --star: #ffd166;
+  --shadow-base: #000;
+  --badge-mix: 40%;
   color-scheme: dark;
 }
 /* the light theme picked by hand: light form controls, and "only" keeps Chrome's "Darken websites" out
    (plain "light" would let it repaint the page) */
 :root[data-theme="light"] { color-scheme: only light; }
+
+/* The accent: the brand on the menu and the shared screens; a category's colour on its menu section and
+   tiles, and on the whole page while one of its games is set up or played (html[data-group], js/app.js).
+   Only the raw colours above change with the theme: these are worked out wherever the accent is set. */
+/* --accent fills (under --on-accent text), --accent-ink is the colour as text and lines on the page */
+:root { --accent: var(--c-brand); --accent-ink: var(--c-brand); --accent-vivid: var(--c-brand-vivid); --on-accent: var(--on-solid); }
+[data-group="kelime"] { --accent: var(--c-kelime); --accent-ink: var(--c-kelime); --accent-vivid: var(--c-kelime-vivid); --on-accent: var(--on-solid); }
+[data-group="tanisma"] { --accent: var(--c-tanisma); --accent-ink: var(--c-tanisma); --accent-vivid: var(--c-tanisma-vivid); --on-accent: var(--on-solid); }
+[data-group="zeka"] { --accent: var(--c-zeka); --accent-ink: var(--c-zeka); --accent-vivid: var(--c-zeka-vivid); --on-accent: var(--on-solid); }
+[data-group="masa"] { --accent: var(--c-masa); --accent-ink: var(--c-masa); --accent-vivid: var(--c-masa-vivid); --on-accent: var(--on-solid); }
+[data-group="kart"] { --accent: var(--c-kart); --accent-ink: var(--c-kart); --accent-vivid: var(--c-kart-vivid); --on-accent: var(--on-solid); }
+[data-group="fav"] { --accent: var(--c-fav-fill); --accent-ink: var(--c-fav); --accent-vivid: var(--c-fav-vivid); --on-accent: var(--c-fav-on); }
+:root, [data-group] {
+  --primary: var(--accent); /* the games' own highlights (selected tiles, timers, card backs) follow it */
+  --primary-fg: var(--on-accent);
+  --accent-soft: color-mix(in srgb, var(--accent-vivid) 14%, var(--card));
+  --accent-tint: color-mix(in srgb, var(--accent-vivid) 24%, var(--card));
+  --accent-line: color-mix(in srgb, var(--accent-vivid) 42%, var(--card));
+  --accent-deep: color-mix(in srgb, var(--accent) 70%, #000); /* the edge under a filled button */
+  --accent-deeper: color-mix(in srgb, var(--accent) 84%, #000); /* a filled banner's far end: --on-accent text stays 4.5:1 */
+  --accent-glow: color-mix(in srgb, var(--accent-vivid) 55%, var(--shadow-base));
+  --accent-badge: color-mix(in srgb, var(--accent) var(--badge-mix), var(--card));
+}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -110,23 +222,27 @@ body {
   min-height: 100vh;
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* a game's screens: a wash of its category's colour behind the topbar and the scoreboard */
+:root[data-group] body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-vivid) 13%, var(--bg)), var(--bg) 210px); background-repeat: no-repeat; }
 #app {
   max-width: 560px;
   margin: 0 auto;
   padding: 8px 16px 32px;
 }
-h1, h2, h3 { margin: 0 0 8px; line-height: 1.2; }
+h1, h2, h3 { margin: 0 0 8px; line-height: 1.2; font-family: var(--font-display); font-weight: 800; }
 h2 { font-size: 1.15rem; }
 p { margin: 0 0 10px; }
-a { color: var(--primary); }
+a { color: var(--accent-ink); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
 .lead { color: var(--muted); margin-bottom: 12px; }
 .section { margin: 16px 0; }
-.section-title { font-size: 1rem; margin-bottom: 10px; }
+.section-title { font-size: 1.1rem; margin-bottom: 10px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .row > * { flex: 1 1 auto; }
 .footer { margin-top: 28px; font-size: 0.85rem; text-align: center; }
+/* keyboard focus: a thick ring in the accent colour (any rule of a game's own wins over it) */
+:where(:focus-visible) { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 
 /* top bar */
 .topbar {
@@ -137,7 +253,10 @@ a { color: var(--primary); }
   padding: 8px 0 12px;
   min-height: 52px;
 }
-.topbar-title { font-size: 1.25rem; text-align: center; margin: 0; }
+.topbar-title { font-size: 1.25rem; text-align: center; margin: 0; letter-spacing: 0.005em; }
+/* the back and rules buttons wear the accent: a game's category colour while it is open */
+.topbar .btn-icon { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-line); box-shadow: 0 3px 0 var(--accent-line); font-weight: 800; }
+.topbar .btn-icon:active { box-shadow: 0 1px 0 var(--accent-line); }
 /* a new version waits for the menu: said in the topbar's bottom padding, so nothing on the screen moves */
 .topbar { position: relative; }
 .update-ready .topbar::after {
@@ -147,9 +266,9 @@ a { color: var(--primary); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
 }
 .topbar .select { justify-self: end; }
-.topbar .select { width: auto; min-width: 44px; max-width: 150px; padding: 6px 8px; font-size: 0.8rem; }
+.topbar .select { width: auto; min-width: 44px; max-width: 150px; padding: 6px 28px 6px 10px; font-size: 0.8rem; background-position: right 9px center; }
 
-/* buttons */
+/* buttons: chunky, with a coloured edge underneath that the press pushes in */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -167,23 +286,28 @@ a { color: var(--primary); }
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  box-shadow: 0 3px 0 var(--btn-lip);
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, background-color 150ms;
 }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.55; cursor: default; transform: none; }
-.btn-primary { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
-.btn-primary .muted { color: inherit; } /* a hint inside the blue button (Doğruluk mu Cesaret mi "2 puan") */
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-lip); }
+.btn:disabled { opacity: 0.55; cursor: default; transform: none; box-shadow: none; }
+.btn-primary { background: var(--primary); color: var(--primary-fg); border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 0 var(--accent-deep); }
+.btn-primary:active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 0 var(--accent-deep); }
+.btn-primary .muted { color: inherit; } /* a hint inside the coloured button (Doğruluk mu Cesaret mi "2 puan") */
 .btn-secondary { background: var(--secondary); color: var(--secondary-fg); }
-.btn-danger { background: var(--danger); color: var(--danger-fg); border-color: transparent; }
+.btn-danger { background: var(--danger); color: var(--danger-fg); border-color: transparent; box-shadow: 0 3px 0 color-mix(in srgb, var(--danger) 65%, #000); }
 .btn-big { min-height: 56px; font-size: 1.1rem; }
 .btn-block { display: flex; width: 100%; }
 .btn-icon { width: 44px; min-height: 44px; padding: 0; font-size: 1.3rem; }
 .btn-small { min-height: 40px; padding: 6px 12px; font-size: 0.95rem; }
+/* the big buttons around the games (not inside a board) speak in the display face */
+.btn-big:not(.game-box .btn-big), .handoff .btn { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.01em; }
 
 /* cards & lists */
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 18px;
   box-shadow: var(--shadow);
   padding: 14px;
 }
@@ -204,9 +328,9 @@ a { color: var(--primary); }
 
 /* forms */
 .field { margin-bottom: 12px; }
-.field label { display: block; font-weight: 600; margin-bottom: 6px; }
+.field label { display: block; font-weight: 700; margin-bottom: 6px; }
 .field-toggle { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.field-toggle label { margin: 0; flex: 1; }
+.field-toggle label { margin: 0; flex: 1; align-self: stretch; display: flex; align-items: center; min-height: 44px; } /* the whole row is the switch's tap target */
 .field-toggle input { width: 24px; height: 24px; }
 .field .help { font-size: 0.9rem; margin-top: 4px; width: 100%; }
 .input, .select, textarea.input {
@@ -214,22 +338,42 @@ a { color: var(--primary); }
   min-height: 48px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--card);
   color: var(--fg);
   font: inherit;
+  box-shadow: inset 0 2px 0 rgba(30, 20, 70, 0.04);
+  transition: border-color 150ms, box-shadow 150ms;
 }
+.input:focus, .select:focus, textarea.input:focus { border-color: var(--accent-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-vivid) 28%, transparent); }
+.input:focus-visible, .select:focus-visible { outline: none; } /* the ring above is the focus mark */
+/* our own arrow, in the theme's colours (a native one can come out black on the dark page) */
+.select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: var(--chev); background-repeat: no-repeat; background-position: right 12px center; cursor: pointer; }
+.select option { color: var(--fg); background: var(--card); }
 .input::placeholder, textarea.input::placeholder { color: var(--muted); opacity: 1; }
 .input-code { text-transform: uppercase; letter-spacing: 0.3em; font-size: 1.4rem; text-align: center; font-weight: 700; }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (max-width: 359px) { .field .select { padding-left: 8px; padding-right: 4px; } } /* a 320-px phone: room for the chosen option's text */
+@media (max-width: 359px) { .field .select { padding-left: 8px; padding-right: 24px; background-position: right 7px center; } } /* a 320-px phone: room for the chosen option's text */
+/* a switch for the yes/no settings (setup, two phones) */
+.field-toggle input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0;
+  width: 52px; height: 32px; border-radius: 999px; background: var(--switch-off); cursor: pointer;
+  transition: background-color 150ms;
+}
+.field-toggle input[type="checkbox"]::before {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); transition: transform 150ms ease-out;
+}
+.field-toggle input[type="checkbox"]:checked { background: var(--accent); }
+.field-toggle input[type="checkbox"]:checked::before { transform: translateX(20px); background: var(--card); } /* white on the deep light-theme colour, dark on the pale dark-theme one */
+input[type="checkbox"] { accent-color: var(--accent); }
 
 details.rules { margin: 10px 0; }
 .record { font-size: 0.9rem; margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .rules-body p { margin-bottom: 8px; }
 
-/* scoreboard */
+/* scoreboard: two chunky cards, the one on turn in the game's colour */
 .scoreboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -237,12 +381,14 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   gap: 8px;
   margin: 4px 0 12px;
 }
-.score-cell { text-align: center; padding: 6px 4px; border-radius: 10px; border: 2px solid transparent; min-width: 0; }
-.score-cell.active { border-color: var(--primary); }
+.score-cell { text-align: center; padding: 6px 4px; border-radius: 16px; border: 2px solid var(--border); min-width: 0; background: var(--card); box-shadow: 0 3px 0 var(--btn-lip); }
+.score-cell.active { border-color: var(--accent); background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 3px 0 var(--accent-deep); }
 .score-name { font-size: 0.9rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.score-cell.active .score-name { color: var(--fg); font-weight: 600; }
-.score-value { font-size: 1.4rem; font-weight: 700; }
-.score-sep { color: var(--muted); }
+.score-cell.active .score-name, .score-cell.active .score-name .muted { color: var(--on-accent); font-weight: 700; }
+.score-value { font-size: 1.4rem; font-weight: 800; font-family: var(--font-display); }
+/* the display face's figures are small for their size: larger, on a line as tall as the old one */
+.score-value { font-size: 1.68rem; line-height: 1.167; font-variant-numeric: tabular-nums; }
+.score-sep { color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; }
 
 /* play screen */
 .game-box { min-height: 200px; }
@@ -288,7 +434,7 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 /* timer */
 .timer { margin: 8px 0; }
 .timer-text { display: block; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.timer-bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 4px; }
+.timer-bar { height: 8px; border-radius: 4px; background: var(--accent-tint); overflow: hidden; margin-top: 4px; }
 .timer-fill { height: 100%; background: var(--primary); transition: width 100ms linear; }
 .timer.urgent .timer-fill { background: var(--danger); }
 .timer.urgent .timer-text { color: var(--danger); }
@@ -310,7 +456,7 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   height: 52px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--key);
   color: var(--key-fg);
   font: inherit;
@@ -318,11 +464,14 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: 0 2px 0 var(--key-lip); /* a key you can press: the edge sits in the row's gap */
 }
+.key:active { box-shadow: none; background: var(--accent-tint); }
 .key-wide { flex: 1.6 1 0; max-width: 72px; font-size: 0.85rem; }
 .key.correct { background: var(--correct-fill); color: #fff; }
 .key.present { background: var(--present-fill); color: #fff; }
 .key.absent { background: var(--key-absent); color: var(--key-absent-fg); }
+.key.correct, .key.present, .key.absent { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22); }
 .keyboard.disabled .key { opacity: 0.5; pointer-events: none; }
 .keyboard-digits .key { max-width: 64px; height: 56px; font-size: 1.2rem; }
 .keyboard-digits .key-wide { max-width: 140px; }
@@ -625,6 +774,14 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .handoff { text-align: center; padding: 32px 8px; }
 .handoff-icon { font-size: 3rem; margin-bottom: 8px; }
 .handoff h2 { font-size: 1.5rem; }
+/* in the game's colour; drawn with backgrounds and shadows only, so the screen keeps its old size */
+.handoff {
+  border-radius: 26px;
+  background: linear-gradient(165deg, var(--accent-soft), var(--card) 78%);
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 6px 0 var(--accent-line), 0 20px 36px -24px var(--accent-glow);
+}
+.handoff-icon { background: radial-gradient(circle closest-side, var(--accent-tint) 96%, transparent 100%) center / 4.2rem 4.2rem no-repeat; }
+.handoff h2 { color: var(--accent-ink); }
 .handoff .btn { margin-top: 20px; min-width: 60%; }
 
 /* questions (Beni Tanıyorsun) */
@@ -667,14 +824,34 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .custom-q-item span { flex: 1; }
 
 /* online */
-.room-code { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.25em; margin: 8px 0 12px; font-variant-numeric: tabular-nums; }
-.spinner { width: 28px; height: 28px; margin: 12px auto 4px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.9s linear infinite; }
+.room-code {
+  font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; letter-spacing: 0.22em; text-indent: 0.22em; line-height: 1.25;
+  margin: 8px 0 12px; padding: 8px 0 4px; border-radius: 18px; border: 2px dashed var(--accent-line);
+  background: var(--accent-soft); color: var(--accent-ink); font-variant-numeric: tabular-nums;
+}
+.spinner { width: 28px; height: 28px; margin: 12px auto 4px; border: 3px solid var(--accent-tint); border-top-color: var(--accent-ink); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 .status { min-height: 1.4em; text-align: center; }
 
 /* overlay */
-.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-.overlay-card { max-width: 480px; max-height: 85vh; overflow-y: auto; width: 100%; }
+/* a sheet that comes up from the bottom of a phone (a centred window on a large screen) */
+.overlay { position: fixed; inset: 0; background: rgba(16, 10, 36, 0.55); display: flex; align-items: flex-end; justify-content: center; padding: 0; z-index: 50; }
+.overlay-card {
+  max-width: 560px; max-height: 88vh; overflow-y: auto; width: 100%;
+  border-radius: 26px 26px 0 0; border-bottom: 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+  background-color: var(--card); background-image: linear-gradient(180deg, var(--accent-soft), var(--card) 150px);
+  box-shadow: 0 -14px 40px -16px rgba(10, 5, 30, 0.5);
+  animation: sheet-up 220ms ease-out;
+}
+.overlay-card h2 { font-size: 1.35rem; color: var(--accent-ink); padding-right: 4px; }
+.overlay-card .rules-body { margin-bottom: 14px; }
+@keyframes sheet-up { from { transform: translateY(48px); opacity: 0.5; } to { transform: none; opacity: 1; } }
+@media (min-width: 600px) and (min-height: 560px) {
+  .overlay { align-items: center; padding: 16px; }
+  .overlay-card { max-width: 480px; max-height: 85vh; border-radius: 26px; border-bottom: 1px solid var(--border); padding-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .overlay-card { animation: none; } }
 
 /* toast */
 .toast {
@@ -684,9 +861,10 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   transform: translateX(-50%) translateY(20px);
   background: var(--fg);
   color: var(--bg);
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-weight: 600;
+  padding: 11px 18px;
+  border-radius: 16px;
+  font-weight: 700;
+  box-shadow: 0 12px 30px -12px rgba(10, 5, 30, 0.55);
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms, transform 150ms;
@@ -908,15 +1086,15 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .sd-cell.vb { border-right: 2px solid var(--fg); }
 .sd-cell.hb { border-bottom: 2px solid var(--fg); }
 .sd-cell.same { background: #fff3cd; }
-.sd-cell.sel { background: #cfe0ff; outline: 2px solid var(--primary); outline-offset: -2px; }
+.sd-cell.sel { background: color-mix(in srgb, var(--primary) 16%, var(--card)); outline: 2px solid var(--primary); outline-offset: -2px; }
 .sd-cell.bad { color: #a31515; background: rgba(198, 40, 40, 0.15); } /* 4.5:1 also on the selected and same-digit tints */
 :root[data-theme="dark"] .sd-cell.same { background: rgba(255, 213, 79, 0.25); }
-:root[data-theme="dark"] .sd-cell.sel { background: rgba(91, 140, 255, 0.35); }
+:root[data-theme="dark"] .sd-cell.sel { background: color-mix(in srgb, var(--primary) 25%, var(--card)); }
 /* a wrong digit keeps its red tint and a lighter red on the highlights (as in light mode, where .bad wins) */
 :root[data-theme="dark"] .sd-cell.bad { color: #ff9a9a; background: rgba(255, 107, 107, 0.2); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .sd-cell.same { background: rgba(255, 213, 79, 0.25); }
-  :root:not([data-theme="light"]) .sd-cell.sel { background: rgba(91, 140, 255, 0.35); }
+  :root:not([data-theme="light"]) .sd-cell.sel { background: color-mix(in srgb, var(--primary) 25%, var(--card)); }
   :root:not([data-theme="light"]) .sd-cell.bad { color: #ff9a9a; background: rgba(255, 107, 107, 0.2); }
 }
 .sd-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 380px; margin: 8px auto; }
@@ -1093,7 +1271,7 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .game-card-wrap { position: relative; }
 .game-card-wrap .game-card { padding-right: 46px; }
 .fav-btn { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; background: transparent; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
-.fav-btn.on { color: #f5b301; }
+.fav-btn.on { color: var(--star); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.12); }
 
 /* ---- Kızma Birader */
 .ld-wrap { max-width: 440px; margin: 8px auto; }
@@ -1123,7 +1301,7 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .reaction.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .reaction-emoji { display: block; font-size: 4rem; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25)); }
 .reaction-name { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-weight: 700; }
-.linkish-btn { background: transparent; border: 0; color: var(--primary); }
+.linkish-btn { background: transparent; border: 0; color: var(--accent-ink); box-shadow: none; }
 
 /* ---- Okey */
 .ok-table { display: flex; justify-content: space-between; gap: 4px; padding: 8px 6px; margin: 6px 0; }
@@ -1329,3 +1507,188 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .sp-ask .input { margin: 10px 0 8px; }
 .sp-results { min-height: 44px; margin-bottom: 4px; }
 .sp-wait { text-align: center; padding: 12px 0; }
+
+/* ================================================================ Renkli kategoriler: menu and shared screens */
+/* the hero: a night sky lit by the five categories' colours (white text stays 6:1 or more on every light) */
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  margin: 2px 0 16px; padding: 0 16px 18px; border-radius: 28px; color: #fff;
+  background:
+    radial-gradient(150px 130px at 4% 0%, rgba(34, 197, 94, 0.5), transparent 72%),
+    radial-gradient(190px 150px at 100% 4%, rgba(240, 70, 138, 0.55), transparent 72%),
+    radial-gradient(210px 150px at 100% 100%, rgba(251, 122, 36, 0.5), transparent 72%),
+    radial-gradient(200px 140px at 0% 100%, rgba(59, 130, 246, 0.5), transparent 72%),
+    radial-gradient(180px 120px at 58% 52%, rgba(168, 85, 247, 0.32), transparent 72%),
+    linear-gradient(160deg, #2c2075 0%, #1c1552 100%);
+  box-shadow: 0 6px 0 #150f3d, 0 24px 40px -24px rgba(44, 32, 117, 0.95);
+}
+.hero-bar { padding: 12px 0 8px; } /* the same height as the other screens' topbar */
+.hero .btn-icon, .hero .select {
+  background-color: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+.hero .select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.hero .select:focus { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45); }
+.hero :focus-visible { outline-color: #fff; }
+.hero-deco { display: flex; justify-content: center; gap: 8px; min-width: 0; overflow: hidden; font-size: 1.4rem; line-height: 1.3; }
+.hero-deco span { display: inline-block; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
+.hero-deco span:nth-child(odd) { transform: rotate(-12deg) translateY(2px); }
+.hero-deco span:nth-child(even) { transform: rotate(10deg) translateY(-2px); }
+@media (max-width: 359px) { .hero-deco span:nth-child(n+4) { display: none; } }
+.hero-title { font-size: clamp(2.2rem, 11vw, 2.9rem); line-height: 1.05; margin: 6px 0 6px; color: #fff; letter-spacing: -0.005em; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); }
+.hero-title-glow {
+  background: linear-gradient(90deg, #ffd166 0%, #ff9ec4 55%, #c4b1ff 100%); -webkit-background-clip: text; background-clip: text;
+  color: transparent; text-shadow: none; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.25));
+}
+@media (forced-colors: active) { .hero-title-glow { color: inherit; background: none; } }
+.hero-lead { color: rgba(255, 255, 255, 0.9); margin: 0 0 14px; max-width: 32em; }
+.hero .quick-row { margin: 0; gap: 8px; }
+.hero .quick-row .btn { min-height: 44px; border-radius: 999px; font-weight: 700; }
+.hero .quick-last { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
+.hero .quick-random { background: #fff; color: #2c2075; border-color: transparent; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.32); }
+.hero .quick-row .btn:active { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
+
+/* two phones and the tournament: two big tiles under the hero */
+.mode-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.mode-card {
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; text-align: left; white-space: normal;
+  min-height: 96px; padding: 12px 14px; border-radius: 22px; color: var(--fg);
+  background-color: var(--card); background-image: linear-gradient(160deg, var(--accent-tint), var(--card) 88%); border-color: var(--accent-line);
+  box-shadow: 0 4px 0 var(--accent-line), 0 14px 22px -18px var(--accent-glow);
+}
+.mode-card:active { box-shadow: 0 2px 0 var(--accent-line); }
+.mode-icon { font-size: 1.6rem; line-height: 1.1; margin-bottom: 4px; }
+.mode-title { font-family: var(--font-display); font-weight: 800; font-size: 1.06rem; line-height: 1.15; }
+.mode-sub { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+/* a short phone: the hero and the two tiles close up, so the first games show without scrolling */
+@media (max-height: 640px) {
+  .hero { padding-bottom: 14px; }
+  .hero-title { font-size: 2.1rem; margin: 2px 0 4px; }
+  .hero-lead { font-size: 0.92rem; line-height: 1.35; margin-bottom: 10px; }
+  .mode-card { min-height: 0; padding: 10px 12px; }
+  .mode-icon { font-size: 1.3rem; margin-bottom: 2px; }
+}
+
+/* the search: a pill with a magnifier */
+.search-field { margin: 0 0 4px; }
+.search-field .input { min-height: 50px; border-radius: 999px; padding-left: 46px; background: var(--card) var(--search-ico) no-repeat 16px center; box-shadow: var(--shadow); }
+.search-field .input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-vivid) 28%, transparent), var(--shadow); }
+.search-none { margin: 12px 0 0; padding: 18px 14px; text-align: center; border: 2px dashed var(--border); border-radius: 18px; }
+
+/* each category: a coloured title with its badge, then its tiles two to a row */
+.cat-section { margin: 24px 0 14px; }
+@media (max-height: 640px) { .cat-section { margin-top: 18px; } }
+.cat-title { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; color: var(--accent-ink); margin-bottom: 12px; }
+.cat-title::after { content: ''; flex: 1; height: 4px; min-width: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--accent-line), transparent); }
+.cat-icon {
+  flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 13px;
+  font-size: 1.25rem; line-height: 1; background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent-line), 0 3px 0 var(--accent-line);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cat-icon { background: var(--accent-badge); } }
+:root[data-theme="dark"] .cat-icon { background: var(--accent-badge); }
+.game-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.game-card-wrap { display: flex; } /* a tile fills its grid cell: the tiles of a row share one height */
+.game-card-wrap > .game-card {
+  flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0;
+  padding: 12px 12px 14px; border-radius: 22px; border-color: var(--accent-line);
+  background-color: var(--card); background-image: linear-gradient(165deg, var(--accent-tint) 0%, var(--card) 74%);
+  box-shadow: 0 4px 0 var(--accent-line), 0 14px 22px -18px var(--accent-glow);
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+.game-card-wrap > .game-card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-line); }
+.game-card .game-icon {
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; font-size: 1.8rem; line-height: 1;
+  background: var(--accent-badge); box-shadow: inset 0 0 0 2px var(--accent-line), 0 3px 0 var(--accent-line);
+}
+.game-text { min-width: 0; width: 100%; }
+.game-card .game-name { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; line-height: 1.15; overflow-wrap: break-word; }
+.game-card .game-desc { margin-top: 3px; font-size: 0.82rem; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.game-card-wrap .fav-btn { top: 9px; right: 7px; }
+
+/* the footer's links: pills a finger can hit */
+.footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 30px; }
+.footer .linkish, .footer a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  background: var(--secondary); color: var(--secondary-fg); font-weight: 600; text-decoration: none; box-shadow: 0 2px 0 var(--btn-lip);
+}
+
+/* ---- setup: the game's card, the rules, the players and the settings, each a card */
+.setup-hero {
+  display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 14px; border-radius: 24px;
+  background-color: var(--card); background-image: linear-gradient(150deg, var(--accent-tint), var(--card) 82%); border: 1px solid var(--accent-line);
+  box-shadow: 0 4px 0 var(--accent-line), 0 16px 26px -20px var(--accent-glow);
+}
+.setup-icon {
+  flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; font-size: 2.4rem; line-height: 1;
+  background: var(--accent-badge); box-shadow: inset 0 0 0 2px var(--accent-line), 0 3px 0 var(--accent-line);
+}
+.setup-hero-text { min-width: 0; }
+.setup-hero .lead { margin: 0; color: var(--fg); }
+.cat-pill {
+  display: inline-flex; align-items: center; gap: 5px; margin: 0 0 6px; padding: 1px 10px 0; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-weight: 800; font-size: 0.82rem; line-height: 1.6;
+}
+details.rules-card { margin: 0 0 12px; padding: 0 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); }
+details.rules-card > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; list-style: none; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+details.rules-card > summary::-webkit-details-marker { display: none; }
+details.rules-card > summary::after {
+  content: ''; margin-left: auto; margin-right: 4px; width: 9px; height: 9px; flex: none;
+  border-right: 2.5px solid var(--accent-ink); border-bottom: 2.5px solid var(--accent-ink); transform: translateY(-2px) rotate(45deg); transition: transform 150ms;
+}
+details.rules-card[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+details.rules-card[open] > summary { border-bottom: 1px dashed var(--border); margin-bottom: 10px; }
+details.rules-card .rules-body { padding-bottom: 4px; }
+.sum-icon { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); font-size: 1.05rem; }
+.setup-card { padding: 14px 14px 4px; }
+/* a 320-px phone: the cards reach further out, so a select keeps the room for its longest option */
+@media (max-width: 359px) { .setup-card { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; } }
+.setup-card .section-title, .tour-card .section-title { color: var(--accent-ink); }
+.setup-card .record { margin: -4px 0 12px; }
+.setup-start { margin-top: 18px; }
+
+/* ---- two phones */
+.online-card .cat-title { font-size: 1.15rem; }
+.online-card .cat-title::after { display: none; }
+.online-card .cat-icon { width: 34px; height: 34px; border-radius: 11px; font-size: 1.1rem; }
+.room-card { background-image: linear-gradient(165deg, var(--accent-soft), var(--card) 72%); }
+.room-label { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.04em; }
+.lobby-tour, .tour-card .btn-small { border-color: var(--accent-line); }
+.lobby-tour { background: var(--accent-soft); box-shadow: 0 3px 0 var(--accent-line); }
+
+/* ---- tournament: each category's games under its own coloured title */
+.tour-card .col-title { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0 0 6px; color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+.tour-card .cat-icon { width: 30px; height: 30px; border-radius: 10px; font-size: 1rem; }
+.tour-group { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.tour-game { min-height: 40px; }
+.tour-game input { flex: none; width: 20px; height: 20px; margin: 0; }
+
+/* ---- the scores page and the end of a game */
+.records-pair .section-title { font-size: 1.25rem; color: var(--accent-ink); }
+.records-row { padding: 6px 0; border-top: 1px dashed var(--border); }
+.records-row:first-child { border-top: 0; }
+/* a game's row in its category's colour */
+.records-row[data-group] { align-items: center; padding: 7px 10px; border: 0; border-radius: 12px; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-vivid); }
+.records-score { font-family: var(--font-display); font-weight: 800; }
+.result-banner {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  margin: 8px 0 14px; padding: 16px 14px; border-radius: 24px;
+  font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; line-height: 1.2;
+  color: var(--on-accent); background-color: var(--accent); background-image: linear-gradient(150deg, var(--accent), var(--accent-deeper));
+  box-shadow: 0 5px 0 var(--accent-deep), 0 18px 30px -18px var(--accent-glow);
+}
+.result-banner .result-text { text-wrap: balance; } /* "… kazandı: 3–0" never leaves the score alone on a line */
+.result-emoji { font-size: 2.2rem; line-height: 1.1; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.25)); }
+.result-banner .muted { color: inherit; opacity: 0.95; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.emoji-btn { box-shadow: 0 2px 0 var(--btn-lip); }
+
+/* a mouse: tiles and big buttons lift a little under the pointer */
+@media (hover: hover) {
+  .game-card-wrap > .game-card:hover, .mode-card:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--accent-line), 0 18px 26px -18px var(--accent-glow); }
+  .game-card-wrap > .game-card:active, .mode-card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-line); }
+  .btn-primary:not(:disabled):hover { filter: brightness(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-card-wrap > .game-card:hover, .mode-card:hover { transform: none; }
+  .btn, .input, .select, .game-card-wrap > .game-card, .mode-card, details.rules-card > summary::after, .field-toggle input[type="checkbox"], .field-toggle input[type="checkbox"]::before { transition: none; }
+}

@@ -42,7 +42,7 @@ function applyTheme(theme) {
   else document.documentElement.dataset.theme = theme;
   const dark = theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#15171c' : '#f6f7fb');
+  if (meta) meta.setAttribute('content', dark ? '#14111d' : '#f6f4fb');
 }
 applyTheme(prefs.theme);
 // "Sistem": the status-bar colour follows a light/dark switch made while the app is open
@@ -151,6 +151,12 @@ function setScreen(name, cleanupFn) {
   if (teardown) { try { teardown(); } catch (err) { console.warn(err); } }
   teardown = cleanupFn || null;
   currentScreen = name;
+  // a game's setup and play screens wear its category's colour (css: html[data-group]), the tournament and the
+  // records the trophy's gold, the others the brand's
+  const setupGame = name.startsWith('setup-') ? findGame(name.slice(6)) : null;
+  const group = setupGame ? setupGame.meta.group : ['tournament', 'tournament-result', 'records'].includes(name) ? 'fav' : null;
+  if (group) document.documentElement.dataset.group = group;
+  else delete document.documentElement.dataset.group;
   if (location.hash !== `#${name}`) {
     // The history holds at most two entries: the menu and the current screen. Screens reached
     // from another screen replace that entry, so an evening of rounds never piles up stale
@@ -286,18 +292,31 @@ export function showMenu({ notice } = {}) {
   showSound();
 
   render(app,
-    header('Oyun Gecesi', { left: soundBtn, right: themeSelect }),
-    el('p', { class: 'lead' }, 'İki kişilik oyunlar. Tek telefonda elden ele ya da iki telefonda oda koduyla.'),
-    quickRow((game) => showSetup(game)),
+    // the hero: a night sky with the five categories' colours as party lights
+    el('header', { class: 'hero' },
+      el('div', { class: 'topbar hero-bar' },
+        soundBtn,
+        el('div', { class: 'hero-deco', 'aria-hidden': 'true' }, ['🎲', '🃏', '🧠', '🔤'].map((e) => el('span', {}, e))),
+        themeSelect),
+      el('h1', { class: 'hero-title' }, 'Oyun ', el('span', { class: 'hero-title-glow' }, 'Gecesi')),
+      el('p', { class: 'hero-lead' }, 'İki kişilik oyunlar. Tek telefonda elden ele ya da iki telefonda oda koduyla.'),
+      quickRow((game) => showSetup(game)),
+    ),
+    el('div', { class: 'mode-row' },
+      el('button', { type: 'button', class: 'btn mode-card mode-online', onClick: showOnline },
+        el('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📶'),
+        el('span', { class: 'mode-title' }, 'İki telefonda oyna'),
+        el('span', { class: 'mode-sub' }, 'oda kodu ile')),
+      el('button', { type: 'button', class: 'btn mode-card mode-tour', 'data-group': 'fav', onClick: () => showTournamentSetup() },
+        el('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '🏆'),
+        el('span', { class: 'mode-title' }, 'Oyun gecesi turnuvası'),
+        el('span', { class: 'mode-sub' }, 'art arda birkaç oyun')),
+    ),
     searchBox(),
     gameSections((game) => showSetup(game)),
-    el('section', { class: 'section' },
-      el('button', { type: 'button', class: 'btn btn-secondary btn-block', onClick: () => showTournamentSetup() }, '🏆 Oyun gecesi turnuvası (art arda birkaç oyun)'),
-      el('button', { type: 'button', class: 'btn btn-secondary btn-block', style: { marginTop: '8px' }, onClick: showOnline }, '📶 İki telefonda oyna (oda kodu)'),
-    ),
     el('footer', { class: 'footer muted' },
-      el('button', { type: 'button', class: 'linkish', onClick: showRecords }, 'Skor tablosu'), ' · ',
-      el('a', { href: 'tests/index.html' }, 'Testler'), ' · ',
+      el('button', { type: 'button', class: 'linkish', onClick: showRecords }, '🏅 Skor tablosu'), ' ',
+      el('a', { href: 'tests/index.html' }, 'Testler'), ' ',
       el('a', { href: 'README.md' }, 'Kaynak ve lisanslar'),
     ),
   );
@@ -328,7 +347,7 @@ export function showRecords() {
   const sections = [...pairs.values()].sort((x, y) => y.rounds - x.rounds).map((pr) => el('section', { class: 'section card records-pair' },
     el('h2', { class: 'section-title' }, `${pr.names[0]} ${pr.wins[0]} – ${pr.wins[1]} ${pr.names[1]}`),
     el('p', { class: 'muted' }, `${pr.rounds} tur${pr.draws ? `, ${pr.draws} berabere` : ''}`),
-    el('div', { class: 'records-list' }, pr.rows.sort((x, y) => y.rounds - x.rounds).map((r) => el('div', { class: 'records-row' },
+    el('div', { class: 'records-list' }, pr.rows.sort((x, y) => y.rounds - x.rounds).map((r) => el('div', { class: 'records-row', 'data-group': r.game ? r.game.meta.group : null },
       el('span', { class: 'records-game' }, `${r.game ? `${r.game.meta.icon || ''} ${r.game.meta.name}` : r.gameId}`),
       el('span', { class: 'records-score' }, `${r.wins[0]} – ${r.wins[1]}${r.draws ? ` (${r.draws} b.)` : ''}`)))),
     el('button', {
@@ -363,8 +382,8 @@ export function showTournamentSetup({ onlineHost = false } = {}) {
   const boxes = [];
   const groupBox = (g) => {
     const list = games.filter((game) => game.meta.group === g.id);
-    return el('div', { class: 'tour-group' },
-      el('div', { class: 'col-title' }, g.title),
+    return el('div', { class: 'tour-group', 'data-group': g.id },
+      el('div', { class: 'col-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, GROUP_ICONS[g.id] || '🎲'), g.title),
       el('div', { class: 'tour-games' }, list.map((game) => {
         const cb = el('input', { type: 'checkbox', id: `tour-${game.id}`, onChange: (e) => { if (e.target.checked) chosen.add(game.id); else chosen.delete(game.id); } });
         cb.checked = chosen.has(game.id);
@@ -388,8 +407,8 @@ export function showTournamentSetup({ onlineHost = false } = {}) {
   render(app,
     header('Oyun gecesi turnuvası', { onBack: () => (onlineHost ? showOnlineLobby() : showMenu()) }),
     el('p', { class: 'lead' }, 'Seçtiğin oyunlardan rastgele bir sıra kurulur; her oyunun kazananı 1 puan alır, sonda toplam puana bakılır. Her oyun kendi kayıtlı ayarlarıyla başlar.'),
-    el('section', { class: 'section' }, nameFields, el('div', { class: 'field' }, el('label', { for: 'tour-count' }, 'Kaç oyun?'), countSelect)),
-    el('section', { class: 'section card' },
+    el('section', { class: 'section card setup-card' }, nameFields, el('div', { class: 'field' }, el('label', { for: 'tour-count' }, 'Kaç oyun?'), countSelect)),
+    el('section', { class: 'section card tour-card' },
       el('div', { class: 'row', style: { justifyContent: 'space-between' } },
         el('h2', { class: 'section-title', style: { margin: 0 } }, 'Oyunlar'),
         el('span', {}, el('button', { type: 'button', class: 'btn btn-small', onClick: () => setAll(true) }, 'Hepsi'), ' ', el('button', { type: 'button', class: 'btn btn-small', onClick: () => setAll(false) }, 'Hiçbiri'))),
@@ -430,11 +449,11 @@ function tournamentSummary(wins, results, players) {
   const line = a === b ? `Berabere: ${a}–${b}` : `${players[a > b ? 0 : 1]} turnuvayı kazandı: ${Math.max(a, b)}–${Math.min(a, b)}`;
   const draws = results.filter((r) => r.winner == null).length;
   return [
-    el('div', { class: 'result-banner' }, line),
+    el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, a === b ? '🤝' : '🏆'), el('span', { class: 'result-text' }, line)),
     el('p', { class: 'muted', style: { textAlign: 'center' } }, `${results.length} oyun${draws ? `, ${draws} berabere` : ''}`),
     el('section', { class: 'section card' }, el('div', { class: 'records-list' }, results.map((r, i) => {
       const game = findGame(r.id);
-      return el('div', { class: 'records-row' }, el('span', {}, `${i + 1}. ${game ? `${game.meta.icon || ''} ${game.meta.name}` : r.id}`), el('span', { class: 'records-score' }, r.winner == null ? 'berabere' : players[r.winner]));
+      return el('div', { class: 'records-row', 'data-group': game ? game.meta.group : null }, el('span', {}, `${i + 1}. ${game ? `${game.meta.icon || ''} ${game.meta.name}` : r.id}`), el('span', { class: 'records-score' }, r.winner == null ? 'berabere' : players[r.winner]));
     }))),
   ];
 }
@@ -499,13 +518,16 @@ function toggleFavorite(game) {
   save('favorites', prefs.favorites);
 }
 
+/** The categories' badges (menu sections, the setup screen's category, the tournament's game list). */
+const GROUP_ICONS = { kelime: '🔤', tanisma: '💬', zeka: '🧠', masa: '♟️', kart: '🃏', fav: '⭐' };
+
 /** Game cards grouped into sections; starred games sit in a "Favoriler" section on top. */
 function gameSections(onPick) {
   const wrap = el('div', { class: 'game-sections' });
   const build = () => {
     const card = (game) => {
       const fav = isFavorite(game);
-      return el('div', { class: 'game-card-wrap' },
+      return el('div', { class: 'game-card-wrap', 'data-group': game.meta.group || null },
         el('button', { type: 'button', class: 'card game-card', onClick: () => onPick(game) },
           el('div', { class: 'game-icon', 'aria-hidden': 'true' }, game.meta.icon || '🎲'),
           el('div', { class: 'game-text' },
@@ -518,14 +540,17 @@ function gameSections(onPick) {
         }, fav ? '★' : '☆'),
       );
     };
-    const section = (title, list) => el('section', { class: 'section' }, el('h2', { class: 'section-title' }, title), el('div', { class: 'game-list' }, list.map(card)));
+    // each category's section in its own colour, with its emoji badge (data-group: css)
+    const section = (title, list, group) => el('section', { class: 'section cat-section', 'data-group': group || null },
+      el('h2', { class: 'section-title cat-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, GROUP_ICONS[group] || '🎲'), title),
+      el('div', { class: 'game-list' }, list.map(card)));
     const favs = games.filter(isFavorite);
     const used = new Set(favs.map((g) => g.id));
-    const sections = favs.length ? [section('Favoriler', favs)] : [];
+    const sections = favs.length ? [section('Favoriler', favs, 'fav')] : [];
     groups.forEach((g) => {
       const list = games.filter((game) => game.meta.group === g.id && !used.has(game.id));
       list.forEach((game) => used.add(game.id));
-      if (list.length) sections.push(section(g.title, list));
+      if (list.length) sections.push(section(g.title, list, g.id));
     });
     const rest = games.filter((game) => !used.has(game.id));
     if (rest.length) sections.push(section('Diğer', rest));
@@ -643,14 +668,20 @@ export function showSetup(game, { onlineHost = false } = {}) {
     }
   });
 
+  const group = groups.find((g) => g.id === game.meta.group);
   render(app,
     header(game.meta.name, { onBack: onlineHost ? showOnlineLobby : showMenu }),
-    el('p', { class: 'lead' }, game.meta.description),
-    el('details', { class: 'rules' }, el('summary', {}, 'Kurallar'), rulesBody(game)),
-    el('section', { class: 'section' }, nameFields, record),
-    fields.length ? el('section', { class: 'section' }, el('h2', { class: 'section-title' }, 'Ayarlar'), fields) : null,
+    // the game's card: its emoji, its category (in the category's colour) and what it is about
+    el('div', { class: 'setup-hero' },
+      el('div', { class: 'setup-icon', 'aria-hidden': 'true' }, game.meta.icon || '🎲'),
+      el('div', { class: 'setup-hero-text' },
+        group ? el('span', { class: 'cat-pill' }, el('span', { 'aria-hidden': 'true' }, `${GROUP_ICONS[group.id] || '🎲'} `), group.title) : null,
+        el('p', { class: 'lead' }, game.meta.description))),
+    el('details', { class: 'rules rules-card' }, el('summary', {}, el('span', { class: 'sum-icon', 'aria-hidden': 'true' }, '📖'), 'Kurallar'), rulesBody(game)),
+    el('section', { class: 'section card setup-card' }, onlineHost ? null : el('h2', { class: 'section-title' }, 'Oyuncular'), nameFields, record),
+    fields.length ? el('section', { class: 'section card setup-card' }, el('h2', { class: 'section-title' }, 'Ayarlar'), fields) : null,
     extra,
-    el('section', { class: 'section' }, startBtn),
+    el('section', { class: 'section setup-start' }, startBtn),
   );
 }
 
@@ -760,6 +791,7 @@ export function showPlay(p) {
   setScreen('play', () => {
     if (activeSession) { activeSession.destroy(); activeSession = null; }
   });
+  if (p.game.meta.group) document.documentElement.dataset.group = p.game.meta.group; // the game's colour (css)
   liftToast(); // a note still up from the lobby (the version note) must not lie over the game's keypad
   document.title = `${p.game.meta.name} — Oyun Gecesi`;
 
@@ -858,7 +890,7 @@ export function showPlay(p) {
         } }, '📤 Sonucu paylaş')
         : null;
       render(actions,
-        el('div', { class: 'result-banner' }, text, tallyLine),
+        el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, result.draw ? '🤝' : '🏆'), el('span', { class: 'result-text' }, text), tallyLine),
         guestResults ? tournamentSummary(tally.wins, guestResults, p.players) : null,
         el('div', { class: 'row' }, again, el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: exit }, isOnline ? 'Lobiye dön' : 'Ana menü')),
         shareBtn ? el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '6px' } }, shareBtn) : null,
@@ -1130,21 +1162,21 @@ export function showOnline({ code: presetCode = '' } = {}) {
     el('p', { class: 'lead' }, presetCode
       ? `Davet bağlantısıyla geldin: oda kodu ${normalizeRoomCode(presetCode)}. Adını yaz ve "Odaya katıl"a bas.`
       : 'Biriniz oda kurar, kodu söyler ya da davet bağlantısını gönderir; diğeri katılır. İkiniz de internete bağlı olmalısınız.'),
-    el('section', { class: 'section' },
+    el('section', { class: 'section card online-me' },
       el('div', { class: 'field' }, el('label', { for: 'online-name' }, 'Adın'), nameInput),
       el('div', { class: 'field field-toggle' },
         el('label', { for: 'pref-vibrate' }, 'Sıra bana gelince telefon titresin'),
         vibrateInput),
     ),
-    el('section', { class: 'section card' }, el('h2', { class: 'section-title' }, 'Oda kur'), hostBtn),
-    el('section', { class: 'section card' },
-      el('h2', { class: 'section-title' }, 'Odaya katıl'),
+    el('section', { class: 'section card online-card online-host' }, el('h2', { class: 'section-title cat-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, '🏠'), 'Oda kur'), hostBtn),
+    el('section', { class: 'section card online-card online-join' },
+      el('h2', { class: 'section-title cat-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, '🔑'), 'Odaya katıl'),
       el('div', { class: 'field' }, el('label', { for: 'room-code' }, 'Oda kodu'), codeInput),
       joinBtn,
     ),
     status,
     el('section', { class: 'section' }, testBtn, testBox),
-    el('details', { class: 'rules' }, el('summary', {}, 'Nasıl çalışır?'),
+    el('details', { class: 'rules rules-card' }, el('summary', {}, el('span', { class: 'sum-icon', 'aria-hidden': 'true' }, '💡'), 'Nasıl çalışır?'),
       el('div', { class: 'rules-body' },
         el('p', {}, 'Bağlantı PeerJS ile doğrudan iki telefon arasında kurulur (WebRTC). Oda kodu yalnızca eşleşme için kullanılır; oyun verisi bir sunucuda saklanmaz.'),
         el('p', {}, 'Gizli Kelime\'de gizli kelime karşı telefona hiç gönderilmez: tahminler kelimenin sahibinin telefonunda puanlanır, karşıya yalnızca sonuç gider.'),
@@ -1283,8 +1315,8 @@ function showOnlineWaiting(code) {
   const isHost = online.role === 'host';
   render(app,
     header('Oda', { onBack: () => { if (isHost && !confirm('Oda kapatılsın mı? Arkadaşın bu kodla bağlanamaz.')) return; leaveOnline(); showOnline(); } }),
-    el('section', { class: 'section card center' },
-      el('div', { class: 'muted' }, 'Oda kodu'),
+    el('section', { class: 'section card center room-card' },
+      el('div', { class: 'muted room-label' }, 'Oda kodu'),
       el('div', { class: 'room-code' }, code),
       isHost
         ? el('p', {}, 'Kodu arkadaşına söyle ya da davet bağlantısını gönder. Katılınca oyun seçimi açılacak. Bu ekranı açık tut.')
@@ -1306,15 +1338,15 @@ function showOnlineLobby({ notify = false } = {}) {
     setScreen('online-lobby');
     render(app,
       header('Oyun seç', { onBack: () => { leaveOnline(); showMenu(); } }),
-      el('p', { class: 'lead' }, `${online.players[1]} bağlandı. Bir oyun seç.`),
-      el('button', { type: 'button', class: 'btn btn-secondary btn-block', style: { marginBottom: '12px' }, onClick: () => showTournamentSetup({ onlineHost: true }) }, '🏆 Turnuva (art arda birkaç oyun)'),
+      el('p', { class: 'lead lobby-lead' }, `${online.players[1]} bağlandı. Bir oyun seç.`),
+      el('button', { type: 'button', class: 'btn btn-secondary btn-block lobby-tour', 'data-group': 'fav', style: { marginBottom: '12px' }, onClick: () => showTournamentSetup({ onlineHost: true }) }, '🏆 Turnuva (art arda birkaç oyun)'),
       gameSections((game) => showSetup(game, { onlineHost: true })),
     );
   } else {
     setScreen('online-lobby');
     render(app,
       header('Oda', { onBack: () => { leaveOnline(); showMenu(); } }),
-      el('section', { class: 'section card center' },
+      el('section', { class: 'section card center room-card' },
         el('p', {}, `${online.players[0]} oyun seçiyor…`),
         el('div', { class: 'spinner', 'aria-hidden': 'true' }),
       ),

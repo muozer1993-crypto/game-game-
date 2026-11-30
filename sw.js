@@ -1,6 +1,6 @@
 // Minimal service worker: precache the app shell, serve cache-first, fall back to network.
 // Bump VERSION whenever files change so that old caches are dropped.
-const VERSION = 'v139';
+const VERSION = 'v140';
 const CACHE = `oyun-gecesi-${VERSION}`;
 const SHELL = [
   './',
@@ -38,6 +38,8 @@ const SHELL = [
   './js/net/icetest.js',
   './js/net/turn-config.js',
   './vendor/peerjs.min.js',
+  './vendor/fonts/baloo-2-latin-800-normal.woff2',
+  './vendor/fonts/baloo-2-latin-ext-800-normal.woff2',
   './games/index.js',
   './games/son-hece.js',
   './games/gizli-kelime.js',
