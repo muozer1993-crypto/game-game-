@@ -134,7 +134,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       }
     }
   };
-  for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) line('h', hIdx(n, r, c), M + c * S + 8, M + r * S, M + (c + 1) * S - 8, M + r * S, `Yatay çizgi: ${r + 1}. sıra, ${c + 1}. aralık`);
+  for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) line('h', hIdx(n, r, c), M + c * S + 8, M + r * S, M + (c + 1) * S - 8, M + r * S, `Yatay çizgi: ${r + 1}. satır, ${c + 1}. aralık`);
   for (let r = 0; r < n; r++) for (let c = 0; c <= n; c++) line('v', vIdx(n, r, c), M + c * S, M + r * S + 8, M + c * S, M + (r + 1) * S - 8, `Dikey çizgi: ${c + 1}. sütun, ${r + 1}. aralık`);
   // dots on top
   for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) root.append(svg('circle', { cx: M + c * S, cy: M + r * S, r: 6, fill: 'currentColor' }));

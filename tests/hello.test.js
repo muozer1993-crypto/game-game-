@@ -1,5 +1,5 @@
 import { test, assert } from './runner.js';
-import { boundedHello, helloMessages, HELLO_MAX_BYTES } from '../js/lib/hello.js';
+import { boundedHello, helloMessages, HELLO_MAX_BYTES, roomPlayers } from '../js/lib/hello.js';
 
 const bytes = (o) => new TextEncoder().encode(JSON.stringify(o)).byteLength;
 const list = (prefix, n) => Array.from({ length: n }, (_, i) => [`${prefix}-${String(i).padStart(3, '0')}-uzun bir anahtar`, 1794800000000 + i]);
@@ -39,4 +39,15 @@ test('selamlaşma: selama sığmayan geçmişler ayrı mesajlarla bütün gider'
   const huge = helloMessages(base, { tabu: list('t', 1200) });
   assert.ok(huge.every((m) => bytes(m) <= HELLO_MAX_BYTES), 'a list too big alone is cut too');
   assert.equal(huge[1].list[huge[1].list.length - 1][0], 't-1199-uzun bir anahtar', 'keeping its newest');
+});
+
+test('iki telefon: konukla odayı kuranın adı aynıysa konuğun adı "(2)" ile ayrılır', () => {
+  assert.deepEqual(roomPlayers('Ali', 'Ayşe'), ['Ali', 'Ayşe'], 'different names stay as typed');
+  assert.deepEqual(roomPlayers('Ali', 'ali'), ['Ali', 'ali (2)'], 'case-insensitively the same: the guest gets the suffix');
+  assert.deepEqual(roomPlayers('İpek', 'ipek'), ['İpek', 'ipek (2)'], 'Turkish dotted İ / i');
+  assert.deepEqual(roomPlayers('IŞIK', 'ışık'), ['IŞIK', 'ışık (2)'], 'Turkish dotless I / ı');
+  assert.deepEqual(roomPlayers('Isık', 'isık'), ['Isık', 'isık'], 'I is not i in Turkish: two names');
+  assert.deepEqual(roomPlayers('Oyuncu', 'Oyuncu'), ['Oyuncu', 'Oyuncu (2)'], 'two unnamed players');
+  const [a, b] = roomPlayers('Ali', 'Ali');
+  assert.notEqual(a.toLocaleLowerCase('tr-TR'), b.toLocaleLowerCase('tr-TR'), 'the records key them apart');
 });

@@ -8,6 +8,7 @@ import { createKeyboard } from '../js/ui/keyboard.js';
 import { createClipPlayer, clipReady } from '../js/ui/clip.js';
 import { rememberedPicks } from '../js/ui/artist-pick.js';
 import { renderStartPick } from '../js/ui/start-pick.js';
+import { tastePanel } from '../js/ui/taste-panel.js';
 import { markPlayed } from '../js/lib/taste.js';
 import { pickSongs, mixPool, topUp, pickGroups, hasAudio, fmt, sourceSettings, sourcesFrom, needsPick, silentArtists, noSharedPick, OWN_DEPTHS, unpackOwn, withExtra } from '../js/lib/songs.js';
 
@@ -28,8 +29,8 @@ export const meta = {
     'İki telefonda şarkı ikinize birden gelir, ikiniz aynı anda tahmin edersiniz (kimse beklemez); ikiniz de girince sonuç açılır. Sonraki şarkıya odayı kuran geçer, öbürü "Hazırım" der.',
     'Tek telefonda önce biri tahminini gizlice girer ve telefonu verir, sonra öbürü girer; ardından ikiniz de sonucu görürsünüz. İlk tahmin eden her şarkıda değişir.',
     'Süreyi dakika ve saniye olarak art arda yazarsın: 4 3 2 → 4:32. Oyun sonunda çok tur alan kazanır; eşitlikte tahminlerinin gerçek süreden toplam sapması az olan kazanır.',
-    'Bizi tanıyan karışım (varsayılan): oyun ilk seferde her oyuncuya sevdiği bir sanatçıyı sorar; şarkılar ikinizin bildiği sanatçıların ve onlara benzeyenlerin Deezer radyosundan gelir (Şarkıyı Bil\'de neyi bildiğinizi de hatırlar). Her seferinde yeni şarkılar, yakında çalınanlar tekrar gelmez.',
-    'Öbür kaynaklar da açılabilir, işaretlenenler eşit pay alır: Mustafa\'nın listesi (favori ayarına göre Katatonia, Opeth, Anathema, Antimatter sık), bilinen Türkçe şarkılar, ya da oyun başında ikinizin işaretlediği sanatçılar (yarısı birinin, yarısı öbürünün seçtiklerinden; sanatçılar kendi aralarında eşit, ikinizin de seçtiği sanatçılar iki pay alır). Seçerken listede olmayan bir sanatçıyı Deezer\'dan ekleyebilirsin: onun en bilinen şarkıları gelir (kaç tane olduğu ayarlardan). Zor modda sesi olmayan şarkı çıkmaz.',
+    'Bizi tanıyan karışım (varsayılan): oyun ilk seferde her oyuncuya sevdiği bir sanatçıyı sorar; şarkılar ikinizin bildiği sanatçıların ve onlara benzeyenlerin Deezer radyosundan gelir (Şarkıyı Bil\'de neyi bildiğinizi de hatırlar). Her seferinde yeni şarkılar, son çalınanlar tekrar gelmez.',
+    'Öbür kaynaklar da açılabilir, işaretlenenler eşit pay alır: Mustafa\'nın listesi (favori ayarına göre Katatonia, Opeth, Anathema, Antimatter sık), bilinen Türkçe şarkılar ya da oyun başında ikinizin işaretlediği sanatçılar (yarısı birinin, yarısı öbürünün seçtiklerinden; sanatçılar kendi aralarında eşit, ikinizin de seçtiği sanatçılar iki pay alır). Seçerken listede olmayan bir sanatçıyı Deezer\'dan ekleyebilirsin: onun en bilinen şarkıları gelir (kaç tane olduğu ayarlardan). Zor modda sesi olmayan şarkı çıkmaz.',
   ].join('\n'),
   data: ['songs'],
   handoffNote: 'Tahminler gizli: ekranı yalnızca sırası gelen görmeli.',
@@ -481,6 +482,9 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   return null;
 }
 
-export default { id: 'sarki-suresi', meta, setup, applyMove, render, getTurn, getResult };
+/** The setup screen: what the game learned about the two players ("Oyun sizi ne kadar tanıyor?"). */
+export const setupExtra = (container) => tastePanel(container);
+
+export default { id: 'sarki-suresi', meta, setup, applyMove, render, getTurn, getResult, setupExtra };
 // the remembered picks helper is re-exported for the standalone page and tests
 export { rememberedPicks };

@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Oyun Gecesi</title>
   <meta name="description" content="İki kişilik Türkçe oyun koleksiyonu: kelime, soru-cevap, zekâ, tahta, kart ve zar oyunları; tek telefonda ya da iki telefonda.">
-  <meta name="theme-color" content="#14111d">
+  <!-- status bar before the app runs: the system scheme (js/app.js applyTheme then sets both to the chosen theme) -->
+  <meta name="theme-color" content="#14111d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f4fb" media="(prefers-color-scheme: light)">
   <!-- the app has its own light and dark themes: browsers must not force-darken it (that turned the black chess pieces white) -->
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,11 +15,15 @@
   <meta name="apple-mobile-web-app-title" content="Oyun Gecesi">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <!-- iOS paints transparent corners black: the opaque (maskable) icon, iOS rounds it itself -->
+  <link rel="apple-touch-icon" href="icons/icon-512-maskable.png">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <main id="app">
+    <!-- shown while the modules load (seconds on a slow first visit); the first screen replaces it.
+         Inline style: theme colours come from css/app.css (system scheme until the app sets the theme) -->
+    <p class="boot-loading" role="status" style="margin:40vh 0 0;text-align:center;color:var(--muted, #888);font-size:1.1rem">Yükleniyor…</p>
     <noscript>Bu uygulama için JavaScript gerekli.</noscript>
   </main>
   <script type="module" src="js/app.js"></script>

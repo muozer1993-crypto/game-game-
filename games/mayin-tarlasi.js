@@ -245,10 +245,10 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     draw(container,
       el('div', { class: 'status-line' }, el('strong', {}, b.status === 'cleared' ? `Temizledin! ${(b.ms / 1000).toFixed(1).replace('.', ',')} sn` : b.status === 'dead' ? 'Mayına bastın!' : b.status === 'quit' ? 'Bıraktın.' : 'Süre doldu.')),
       ...(state.seen && !state.seen[viewer]
-        ? [el('p', { class: 'hint' }, `${statusText(viewer)}. Şimdi sıra ${nameSuffix(players[opp], 'de')}.`),
+        ? [el('p', { class: 'hint' }, `${players[viewer]}: ${statusText(viewer)}. Şimdi sıra ${nameSuffix(players[opp], 'de')}.`),
           // it comes up where the last tapped cell may be: a double tap must not hand the phone over unseen
           armAfter(el('button', { type: 'button', class: 'btn btn-primary btn-big btn-block', onClick: () => sendMove({ type: 'seen' }) }, 'Tamam, telefonu ver'))]
-        : [el('p', { class: 'hint' }, `${statusText(viewer)}. ${players[opp]} oynuyor… (${progress(state, opp)}/${total})`),
+        : [el('p', { class: 'hint' }, `${players[viewer]}: ${statusText(viewer)}. ${players[opp]} oynuyor… (${progress(state, opp)}/${total})`),
           el('div', { class: 'spinner', 'aria-hidden': 'true' })]),
       grid(viewer, { showMines: true }),
     );

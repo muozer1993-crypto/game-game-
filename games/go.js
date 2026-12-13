@@ -274,7 +274,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     });
   }
   const boardBox = el('div', { class: 'go-wrap' }, board, layer);
-  const caps = el('div', { class: 'c4-legend' }, el('span', {}, `⚫ ${players[black]}: ${state.captures[black]} esir`), el('span', {}, `⚪ ${players[white]}: ${state.captures[white]} esir`), el('span', { class: 'muted' }, `${n}×${n} · komi ${num(KOMI)}`));
+  const caps = el('div', { class: 'c4-legend' }, el('span', {}, el('span', { class: 'go-black' }, '⚫'), ` ${players[black]}: ${state.captures[black]} esir`), el('span', {}, `⚪ ${players[white]}: ${state.captures[white]} esir`), el('span', { class: 'muted' }, `${n}×${n} · komi ${num(KOMI)}`));
   if (state.phase === 'over') {
     const R = state.result;
     draw(container,

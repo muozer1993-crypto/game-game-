@@ -101,7 +101,7 @@ export function applyMove(state, player, move) {
       return { ...state, hands, pile, suit, turn: 1 - player, drew: false };
     }
     case 'draw': {
-      if (state.drew) fail('Bu elde bir kart çektin: at ya da pas geç');
+      if (state.drew) fail('Zaten bir kart çektin: at ya da pas geç');
       let deck = state.deck.slice();
       let pile = state.pile.slice();
       let shuffles = state.shuffles;

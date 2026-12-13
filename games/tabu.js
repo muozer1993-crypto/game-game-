@@ -16,7 +16,7 @@ export const meta = {
     'Bilinen kart +1, pas 0, yasaklı kelime kaçarsa anlatan "Tabu" der ve −1. Süre dolunca tur biter, roller değişir; o an ekrandaki kart (⌛) bir kenara konur, yeni anlatana yeni kart gelir.',
     'Kartlar oyundan oyuna tekrar etmez: telefon gösterdiği kartları hatırlar (iki telefonda ikisininki birlikte sayılır), yeni oyunda önce hiç görülmemiş kartlar gelir; hepsi bitince en uzun süredir görülmeyenler döner.',
     'Tek telefonda kartı yalnızca anlatan görür; iki telefonda tahmin edenin ekranında kart görünmez. Yasaklı kelime denetimi anlatanın dürüstlüğüne kalır.',
-    'Sessiz sinema türünde yasaklı kelime yoktur: anlatan hiç konuşmadan canlandırır; konuşursa "Konuştu" ile el yanar (−1).',
+    'Sessiz sinema türünde yasaklı kelime yoktur: anlatan hiç konuşmadan canlandırır; konuşursa "Konuştu" ile kart yanar (−1).',
   ].join('\n'),
   data: ['tabu'],
   handoffNote: 'Kartı yalnızca anlatan görmeli.',

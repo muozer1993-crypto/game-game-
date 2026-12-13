@@ -1,6 +1,6 @@
 // Minimal service worker: precache the app shell, serve cache-first, fall back to network.
 // Bump VERSION whenever files change so that old caches are dropped.
-const VERSION = 'v140';
+const VERSION = 'v141';
 const CACHE = `oyun-gecesi-${VERSION}`;
 const SHELL = [
   './',
@@ -18,6 +18,7 @@ const SHELL = [
   './js/lib/storage.js',
   './js/lib/sfx.js',
   './js/lib/words.js',
+  './js/lib/players.js',
   './js/lib/songs.js',
   './js/lib/deezer.js',
   './js/lib/taste.js',
@@ -30,6 +31,7 @@ const SHELL = [
   './js/ui/clip.js',
   './js/ui/artist-pick.js',
   './js/ui/start-pick.js',
+  './js/ui/taste-panel.js',
   './js/ui/scoreboard.js',
   './js/ui/next.js',
   './js/ui/disputes.js',
@@ -131,6 +133,7 @@ const SHELL = [
   './tests/gizli-kelime.test.js',
   './tests/beni-tani.test.js',
   './tests/bes-tas.test.js',
+  './tests/a11y-games.test.js',
   './tests/adam-asmaca.test.js',
   './tests/amiral-batti.test.js',
   './tests/bilardo.test.js',
@@ -161,6 +164,7 @@ const SHELL = [
   './tests/sarki-suresi.test.js',
   './tests/songs.test.js',
   './tests/taste.test.js',
+  './tests/taste-panel.test.js',
   './tests/sarkiyi-bil.test.js',
   './tests/icetest.test.js',
   './tests/turn.test.js',
@@ -178,14 +182,29 @@ const SHELL = [
   './tests/tavla.test.js',
 ];
 
+// Every file of the new version or none: one failed download (a 503, the train going into a tunnel) fails
+// the install, so the old worker and its complete cache stay in charge and the next page load tries again.
+// (Skipping the file instead deleted the old cache on activation and left that file missing offline.)
+// cache: 'reload' bypasses the browser's HTTP cache and ?v= the CDN's copy of the previous deploy
+// (GitHub Pages: max-age=600); the answer is stored under the plain URL the app asks for, re-wrapped so
+// that it does not carry the ?v= address either (a module's import.meta.url, stack traces).
+async function precache() {
+  const existed = await caches.has(CACHE); // sw.js changed without a VERSION bump: the active worker's own cache
+  const cache = await caches.open(CACHE);
+  const results = await Promise.allSettled(SHELL.map(async (url) => {
+    const res = await fetch(new Request(`${url}?v=${VERSION}`, { cache: 'reload' }));
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    await cache.put(url, new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }));
+  }));
+  const failed = results.filter((r) => r.status === 'rejected');
+  if (failed.length) {
+    if (!existed) await caches.delete(CACHE); // a half-filled cache would only mix into the old version's answers
+    throw new Error(`precache: ${failed.length} file(s) failed, e.g. ${failed[0].reason && failed[0].reason.message}`);
+  }
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      // cache: 'reload' bypasses the HTTP cache so a VERSION bump really fetches new files;
-      // one missing file must not break the whole install, so files are added one by one
-      .then((cache) => Promise.allSettled(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' })))))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -201,8 +220,10 @@ const isScript = (res) => !!res && res.ok && res.type === 'basic' && /javascript
 
 // Network-first with the cache as the safety net. The file sits in a static import chain
 // (app.js -> peer.js -> turn-config.js), so a missing answer would leave the whole app blank:
-// a fresh copy is stored for later, and after waitMs the stored copy is served instead.
-async function freshFirst(request, waitMs = 4000) {
+// a fresh copy is stored for later, and after waitMs the stored copy is served instead. The wait
+// holds up every start on a hanging network, so it is short: a late fresh copy still lands in the
+// cache and takes effect on the next load.
+async function freshFirst(request, waitMs = 1000) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request);
   const fresh = fetch(request, { cache: 'no-store' }).then((res) => {

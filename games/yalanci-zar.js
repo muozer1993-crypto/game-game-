@@ -15,8 +15,8 @@ export const meta = {
   description: 'Zarların gizli; masadaki zarlar üstüne blöf yap, rakibin blöfünü yakala.',
   rules: [
     'İkiniz de zarlarınızı gizlice atarsınız (varsayılan 5 zar). Sırası gelen, masadaki bütün zarlar hakkında bir teklif verir: "en az 3 tane 5 var" gibi. Birler jokerdir: teklif edilen yüz yerine sayılır (ayarlardan kapatılabilir; kapalıyken birler de teklif edilebilen sıradan bir yüzdür).',
-    'Rakip ya teklifi yükseltir (daha çok zar, ya da aynı sayıda daha yüksek yüz) ya da "Yalan!" der. O zaman zarlar açılır: teklif tutuyorsa "Yalan!" diyen, tutmuyorsa teklifi veren bir zar kaybeder.',
-    'Zarı kaybeden yeni eli başlatır. Zarı kalmayan oyunu kaybeder. Tek telefonda sıra her teklifte el değiştirir; iki telefonda herkes kendi zarını görür.',
+    'Rakip ya teklifi yükseltir (daha çok zar ya da aynı sayıda daha yüksek yüz) ya da "Yalan!" der. O zaman zarlar açılır: teklif tutuyorsa "Yalan!" diyen, tutmuyorsa teklifi veren bir zar kaybeder.',
+    'Zarı kaybeden yeni eli başlatır. Zarı kalmayan oyunu kaybeder. Tek telefonda her teklifte telefon el değiştirir; iki telefonda herkes kendi zarını görür.',
   ].join('\n'),
   data: [],
   handoffNote: 'Zarlarını rakibin görmemeli.',

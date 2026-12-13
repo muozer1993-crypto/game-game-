@@ -3,15 +3,16 @@
 // not. The smart mix ("Bizi tanıyan karışım") plays Deezer radios around the artists a player knows,
 // so every game brings new songs from familiar ground, and the more you play, the better it fits.
 import { load, save } from './storage.js';
-import { normKey } from './songs.js';
+import { normKey, playerKey } from './songs.js';
 import { artistRadio, artistIdOf } from './deezer.js';
 
-const KEY = (name) => `song-taste:${normKey(name)}`;
+const KEY = (name) => `song-taste:${playerKey(name)}`;
+const OLD_KEY = (name) => `song-taste:${normKey(name)}`; // before v141: English lower case only
 const PLAYED_KEY = 'song-played';
 const MAX_ARTISTS = 300;
 
 export function loadTaste(name) {
-  const t = load(KEY(name), null);
+  const t = load(KEY(name), null) ?? load(OLD_KEY(name), null);
   return t && typeof t === 'object' && t.artists && typeof t.artists === 'object'
     ? { artists: t.artists, learned: Array.isArray(t.learned) ? t.learned : [], ...(t.skipped ? { skipped: t.skipped } : {}) }
     : { artists: {}, learned: [] };

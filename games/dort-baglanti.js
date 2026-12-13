@@ -1,5 +1,6 @@
 // Dört Bağlantı — drop discs into a 6×7 grid; four in a row (any direction) wins.
 import { el, render as draw } from '../js/ui/dom.js';
+import { announce } from '../js/ui/a11y.js';
 import { discCanvas, keyDot, PIECE } from '../js/ui/paint.js';
 
 export const meta = {
@@ -87,6 +88,14 @@ export function getResult(state) {
   return state.winner == null ? { draw: true } : { winner: state.winner };
 }
 
+/** Where the last disc landed, in words: "3. sütun, alttan 2. sıra" (null before the first move). */
+export function landing(state) {
+  if (state.last == null) return null;
+  const r = Math.floor(state.last / state.cols);
+  return `${(state.last % state.cols) + 1}. sütun, alttan ${state.rows - r}. sıra`;
+}
+let lastSaid = null; // the board as last drawn on this device: a redraw of the same board says nothing
+
 export function render(state, viewer, container, sendMove, ctx = {}) {
   const players = ctx.players || ['Oyuncu 1', 'Oyuncu 2'];
   const mine = !state.over && viewer === state.turn;
@@ -116,6 +125,18 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     ),
     board,
   );
+  // screen readers hear where the disc landed: session.js says the turn line after this draw, so the
+  // news goes out just after it, with that line
+  const mark = `${state.cells.map((v) => (v == null ? '-' : v)).join('')}|${state.last}`;
+  const where = landing(state);
+  if (lastSaid !== null && mark !== lastSaid && where) {
+    const who = players[state.cells[state.last]];
+    queueMicrotask(() => {
+      const line = typeof container.querySelector === 'function' ? container.querySelector('.status-line') : null;
+      announce(`${who}: ${where}.${line ? ` ${line.textContent}` : ''}`, players);
+    });
+  }
+  lastSaid = mark;
   return null;
 }
 

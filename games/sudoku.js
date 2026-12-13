@@ -153,6 +153,26 @@ export function getResult(state) {
   return { winner: a > b ? 0 : 1 };
 }
 
+/**
+ * The selected cell after an arrow key: the next cell that can be filled in that direction (a given
+ * digit is passed over, the edge of the grid stops it); with nothing selected yet, the first open cell.
+ */
+export function stepSelection(sel, key, givens) {
+  const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key];
+  if (!d) return sel;
+  if (sel == null) { const first = givens.findIndex((g) => !g); return first < 0 ? null : first; }
+  for (let r = Math.floor(sel / 9) + d[0], c = (sel % 9) + d[1]; r >= 0 && r < 9 && c >= 0 && c < 9; r += d[0], c += d[1]) {
+    if (!givens[r * 9 + c]) return r * 9 + c;
+  }
+  return sel;
+}
+
+/** The digit a key puts in the selected cell (0 clears it), or null for any other key. */
+export function keyDigit(key) {
+  if (/^[1-9]$/.test(key)) return Number(key);
+  return key === '0' || key === 'Backspace' || key === 'Delete' ? 0 : null;
+}
+
 // ----------------------------------------------------------------- render
 const starts = new Map();   // `${id}:${player}` -> clock start on this device
 const selected = new Map(); // `${id}:${player}` -> selected cell
@@ -190,7 +210,14 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     return box;
   };
   const boardBox = el('div');
-  const redraw = () => boardBox.replaceChildren(board(viewer, { interactive: true }));
+  // a new selection redraws the grid: the keyboard stays on the selected cell (it was on the grid,
+  // or an arrow key moved it there)
+  const redraw = (focusIt = false) => {
+    const had = typeof document !== 'undefined' && !!document.activeElement && typeof boardBox.contains === 'function' && boardBox.contains(document.activeElement);
+    boardBox.replaceChildren(board(viewer, { interactive: true }));
+    const cell = (had || focusIt) && typeof boardBox.querySelectorAll === 'function' ? boardBox.querySelectorAll('.sd-cell')[selected.get(key)] : null;
+    if (cell && !cell.disabled) cell.focus({ preventScroll: !focusIt });
+  };
 
   if (state.phase === 'over') {
     const r = getResult(state);
@@ -237,7 +264,25 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     el('button', { type: 'button', class: 'btn btn-secondary sd-key', onClick: () => set(0) }, 'Sil'),
   );
   const giveUp = el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '6px' } },
-    el('button', { type: 'button', class: 'btn btn-small', onClick: () => { if (confirm('Çözmeden bitirilsin mi? Doğru dolu kare sayın puanın olur.')) sendMove({ type: 'finish', reason: 'quit', ms: activeSince(startedAt) }); } }, 'Bitir'));
+    el('button', { type: 'button', class: 'btn btn-small', onClick: () => { if (confirm('Çözmeden bitirilsin mi? Çakışmasız dolu kare sayın puanın olur.')) sendMove({ type: 'finish', reason: 'quit', ms: activeSince(startedAt) }); } }, 'Bitir'));
+  // a hardware keyboard: 1–9 fill the selected cell, 0 / ⌫ / Delete clear it, the arrows move the
+  // selection (not while a text field has the focus, nor with a modifier key: shortcuts stay theirs)
+  const onKey = (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !container.isConnected) return;
+    const a = document.activeElement;
+    if (a && (a.matches('input, textarea, select') || a.isContentEditable || a.closest('dialog, [role="dialog"]'))) return;
+    const k = String(e.key || '');
+    const v = keyDigit(k);
+    if (v !== null) { e.preventDefault(); set(v); return; }
+    // the arrows only from the game (or from nowhere): a control elsewhere keeps its own arrow keys
+    if (!k.startsWith('Arrow') || (a && a !== document.body && !container.contains(a))) return;
+    e.preventDefault(); // the page does not scroll under the grid
+    const next = stepSelection(selected.get(key) ?? null, k, state.givens);
+    if (next == null) return;
+    selected.set(key, next);
+    redraw(true);
+  };
+  if (typeof document !== 'undefined') document.addEventListener('keydown', onKey);
   redraw();
   draw(container,
     timerBox,
@@ -251,7 +296,10 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   // a short phone: the number pad below the grid comes on screen when the puzzle opens; a redraw
   // (the other phone's entry, your own) leaves the page where the player scrolled it
   if (firstDraw) keysIntoView(pad);
-  return () => { if (timer) timer.stop(); };
+  return () => {
+    if (timer) timer.stop();
+    if (typeof document !== 'undefined') document.removeEventListener('keydown', onKey);
+  };
 }
 
 export default { id: 'sudoku', meta, setup, applyMove, render, getTurn, getResult };

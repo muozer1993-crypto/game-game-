@@ -3,15 +3,17 @@
 // fetched when the player is done and go into the game with the pick.
 import { el, render, toast } from './dom.js';
 import { load, save } from '../lib/storage.js';
-import { normKey, normalizeAnswer, packOwn } from '../lib/songs.js';
+import { normKey, playerKey, normalizeAnswer, packOwn } from '../lib/songs.js';
 import { searchArtists, topTracks } from '../lib/deezer.js';
 import { nameSuffix } from '../lib/tr.js';
 
-const KEY = (name) => `song-picks:${normKey(name)}`;
-const OWN_KEY = (name) => `song-own:${normKey(name)}`; // artists this player added from Deezer: [{ id, name }]
+const KEY = (name) => `song-picks:${playerKey(name)}`;
+const OWN_KEY = (name) => `song-own:${playerKey(name)}`; // artists this player added from Deezer: [{ id, name }]
+// before v141 these keys used normKey (English lower case only): read that one when the new key is missing
+const stored = (prefix, name) => load(`${prefix}${playerKey(name)}`, null) ?? load(`${prefix}${normKey(name)}`, []);
 
-export const rememberedPicks = (name) => (load(KEY(name), []) || []).filter((a) => typeof a === 'string');
-export const ownArtists = (name) => (load(OWN_KEY(name), []) || []).filter((a) => a && Number.isInteger(a.id) && typeof a.name === 'string');
+export const rememberedPicks = (name) => (stored('song-picks:', name) || []).filter((a) => typeof a === 'string');
+export const ownArtists = (name) => (stored('song-own:', name) || []).filter((a) => a && Number.isInteger(a.id) && typeof a.name === 'string');
 const fansText = (n) => (n >= 1e6 ? `${Math.round(n / 1e5) / 10} M` : n >= 1e3 ? `${Math.round(n / 1e3)} B` : String(n));
 
 /**

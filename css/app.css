@@ -678,6 +678,8 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .dama-sq.target::before { box-shadow: inset 0 0 0 3px #43a047; background: rgba(165, 214, 167, 0.8); }
 .dama-sq.last::after { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25); }
 .dama-piece { position: relative; z-index: 2; width: 80%; height: 80%; border-radius: 50%; }
+.dama-sq:focus-visible { outline-offset: -3px; } /* the ring inside the square: the board's edge cut it off */
+.dama-sq:focus-visible::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; box-shadow: inset 0 0 0 3px var(--accent-ink); } /* and over the square's own marks */
 .mg-board { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 6px; align-items: stretch; margin: 10px 0; }
 @media (max-width: 300px) { .mg-board { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 4px; } .mg-row { gap: 2px; } } /* large text / zoom: the pits keep a usable width */
 .mg-rows { display: grid; gap: 6px; min-width: 0; }
@@ -1692,3 +1694,69 @@ details.rules-card .rules-body { padding-bottom: 4px; }
   .game-card-wrap > .game-card:hover, .mode-card:hover { transform: none; }
   .btn, .input, .select, .game-card-wrap > .game-card, .mode-card, details.rules-card > summary::after, .field-toggle input[type="checkbox"], .field-toggle input[type="checkbox"]::before { transition: none; }
 }
+
+/* ---- song games' setup: "Oyun sizi ne kadar tanıyor?" (js/ui/taste-panel.js) */
+.taste-row { padding: 2px 0 10px; }
+.taste-row + .taste-row { padding-top: 8px; border-top: 1px dashed var(--border); }
+.taste-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.taste-name { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.taste-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.taste-chip { max-width: 100%; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--fg); font-size: 0.85rem; line-height: 1.4; overflow-wrap: anywhere; }
+.taste-note { margin: 0; font-size: 0.9rem; }
+.taste-note:focus { outline: none; }
+
+/* v141: oyun içi renk ve odak düzeltmeleri (tarama) */
+/* word games move from green to teal: the category colour is no longer the "correct letter" green
+   (the three token blocks: light, the dark scheme the phone asks for, the dark theme picked in the app) */
+:root { --c-kelime: #0f766e; --c-kelime-vivid: #14b8a6; } /* white on it: 5.5:1 */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-kelime: #5eead4; --c-kelime-vivid: #0d9488; } }
+:root[data-theme="dark"] { --c-kelime: #5eead4; --c-kelime-vivid: #0d9488; }
+/* inside a game the focus ring is the text colour: the selected tiles, cards and options are ringed in the
+   category colour, so a focused one no longer looks selected */
+.game-box :where(:focus-visible) { outline-color: var(--fg); }
+/* selected and focused at once: the selection ring stays, the focus ring goes round it */
+.game-box :is(.ok-tile.sel, .kb-tile.sel):focus-visible { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15), 0 0 0 6px var(--fg); }
+.game-box :is(.pcard.sel, .dm-tile.sel):focus-visible { box-shadow: 0 0 0 6px var(--fg); }
+.game-box .options .btn.selected:focus-visible { box-shadow: 0 0 0 6px var(--fg); }
+.game-box :is(.yz-face.selected, .hs-op.sel):focus-visible { outline-color: var(--primary); box-shadow: 0 0 0 3px var(--fg); }
+/* Dört Bağlantı: the board is painted in the category colour, the ring on it is the text colour on it */
+.game-box .c4-cell:focus-visible { outline-color: var(--on-accent); }
+/* red / blue (and red / yellow) games: whose turn it is is filled in that player's own colour, not the
+   category's (the first score cell is player 1, red in all of them) */
+:root:has(.hx-board, .nm-board, .dab-board, .xox-board, .ld-board) .score-cell.active:first-child { --accent: var(--p-red-text); --accent-deep: color-mix(in srgb, var(--p-red-text) 70%, #000); }
+:root:has(.hx-board, .nm-board, .dab-board, .xox-board) .score-cell.active:last-child { --accent: var(--p-blue-text); --accent-deep: color-mix(in srgb, var(--p-blue-text) 70%, #000); }
+:root:has(.ld-board) .score-cell.active:last-child { --accent: var(--p-yellow-text); --accent-deep: color-mix(in srgb, var(--p-yellow-text) 70%, #000); }
+.mem-card.matched.p1 { border-color: var(--p-blue-text); } /* Hafıza: not the purple of the card backs */
+/* Mangala: while the beans are sown nobody is "on turn" yet (the heading names the mover) */
+:root:has(.mg-board.animating) .score-cell.active { background: var(--card); color: var(--fg); border-color: var(--accent-line); box-shadow: 0 3px 0 var(--btn-lip); }
+:root:has(.mg-board.animating) .score-cell.active .score-name { color: var(--fg); }
+:root:has(.mg-board.animating) .score-cell.active .score-name .muted { color: var(--muted); }
+/* card backs: a colour no suit uses (the orange of the card games was close to the red suits) */
+.pcard.back { background: #2f62e8; color: #ffffff; }
+:root[data-theme="dark"] .pcard.back { background: #5b8cff; color: #0d1117; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pcard.back { background: #5b8cff; color: #0d1117; } }
+.tb-count.ok { color: var(--correct-text); } /* Tabu: 7.5:1 on the dark page (was 4.3:1) */
+.tv-off-count.p1 { color: #eceff1; } /* Tavla: 6.6:1 on the brown tray (was 4.0:1) */
+/* dark: the black pieces' markers get a light rim, the black king a light square behind it */
+:root[data-theme="dark"] .key-dot { box-shadow: 0 0 0 1.5px var(--muted); }
+:root[data-theme="dark"] .go-black { text-shadow: 0 0 1px var(--muted), 0 0 1px var(--muted), 0 0 2px var(--muted); }
+:root[data-theme="dark"] :is(.ch-side.b, .ch-legend > .ch-cap:first-child) .ch-mini { background: #f0d9b5; border-radius: 4px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .key-dot { box-shadow: 0 0 0 1.5px var(--muted); }
+  :root:not([data-theme="light"]) .go-black { text-shadow: 0 0 1px var(--muted), 0 0 1px var(--muted), 0 0 2px var(--muted); }
+  :root:not([data-theme="light"]) :is(.ch-side.b, .ch-legend > .ch-cap:first-child) .ch-mini { background: #f0d9b5; border-radius: 4px; }
+}
+
+/* v141: two-phone playtest fixes */
+/* the legend lines under the boards (Go, Dama, Hafıza…): the line breaks between entries, never inside one */
+.c4-legend { flex-wrap: wrap; gap: 2px 16px; }
+/* Hafıza: a found pair stays readable, and the legend dot shows whose border colour is whose */
+.mem-card.matched { opacity: 0.85; }
+.mem-card.matched.p0 { border-color: #e53935; }
+.mem-key.p0 { color: #e53935; }
+.mem-card.matched.p1 { border-color: var(--p-blue-text); }
+.mem-key.p1 { color: var(--p-blue-text); }
+/* Son Hece: the turn line holds "Pes" next to the text */
+.status-line.one.sh-turn { flex-direction: row; align-items: center; justify-content: center; gap: 10px; }
+.status-line.one.sh-turn > :first-child { min-width: 0; }
+.status-line.one.sh-turn > .btn { flex: none; }

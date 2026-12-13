@@ -46,6 +46,7 @@ export function focusMark(container) {
   const a = document.activeElement;
   if (!a || a === document.body || !container.contains(a)) return null;
   if (a.matches('input, textarea, select')) return null; // a field keeps its own focus
+  if (a.closest('.handoff')) return { handoff: true }; // after "Hazırım" the next player starts at the turn line
   const cls = a.classList[0] || '';
   return {
     tag: a.tagName,
@@ -76,7 +77,7 @@ export function restoreFocus(container, mark) {
   // the same cell: the one at the same place if it still has that name (several cells may share a
   // name), else the first one with that name. If it can no longer be pressed (an opened cell), the
   // nearest one that can: the keyboard stays where it was on the board
-  const list = peers(container, mark.tag, mark.cls);
+  const list = mark.handoff ? [] : peers(container, mark.tag, mark.cls);
   const same = (node) => (mark.key !== undefined ? node.dataset.key === mark.key : nameOf(node) === mark.name);
   let at = list[mark.idx] && same(list[mark.idx]) ? mark.idx : list.findIndex(same);
   if (at < 0 && mark.key === undefined && list.length && list.length === mark.count) at = mark.idx; // same board, the cell's name changed

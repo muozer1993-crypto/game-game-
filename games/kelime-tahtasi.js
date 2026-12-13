@@ -14,9 +14,9 @@ export const meta = {
   description: 'Rafındaki harflerle tahtaya kelime diz; katlı kareler puanı artırır. Torba bitince çok puanı olan kazanır.',
   rules: [
     'Her oyuncu torbadan yedi harf alır. Sırası gelen, harflerini tek bir satıra ya da sütuna, tahtadaki harflere bitişik olacak şekilde dizer; ilk kelime ortadaki yıldızdan geçer.',
-    'Oluşan bütün kelimeler (yan kelimeler dahil) kelime listesinde olmalı. Puan: harf değerleri toplamı; mavi kareler harfi 2× / 3×, kırmızı kareler kelimeyi 2× / 3× katlar (yalnızca o tur konan harfler için). Yedi harfi birden koyan +50 alır.',
+    'Oluşan bütün kelimeler (yan kelimeler dahil) kelime listesinde olmalı. Puan: harf değerleri toplamı; mavi kareler harfi 2× / 3×, kırmızı kareler kelimeyi 2× / 3× katlar (yalnızca o turda konan harfler için). Yedi harfi birden koyan +50 alır.',
     'Kelime listesinde olmayan bir kelimeyi de "Yine de oyna" ile koyabilirsin: tahtada işaretli (?) kalır ve oyun bitince rakibin itiraz ederse o hamlenin puanı silinir. Sonuca iki telefonda odayı kuran geçer.',
-    'Pas geçilebilir ya da (torbada en az 7 harf varken) harf değiştirilebilir. Torba bitip bir oyuncunun harfi tükenince ya da art arda dört puansız hamle (pas ya da değiştirme) olunca oyun biter. Harflerini bitiren, rakibinin elinde kalan harflerin değerini kendi puanına ekler (rakipten düşülür); puansız hamlelerle biterse herkesin kalan harfleri kendisinden düşülür. Çok puan kazanır.',
+    'Pas geçilebilir ya da (torbada en az 7 harf varken) harf değiştirilebilir. Torba bitip bir oyuncunun harfi tükenince ya da art arda dört puansız hamle (pas ya da değiştirme) olunca oyun biter. Harflerini bitiren, rakibinin elinde kalan harflerin değerini kendi puanına ekler (rakipten düşülür); puansız hamlelerle biterse herkesin kalan harfleri kendisinden düşülür. Çok puanı olan kazanır.',
   ].join('\n'),
   data: ['dictionary'],
   handoffNote: 'Rafındaki harfleri rakibin görmemeli.',

@@ -11,6 +11,7 @@ import { normalizeWord, isTurkishWord, upperTR, nameSuffix } from '../js/lib/tr.
 import { toggled, carried, checkObjection } from '../js/lib/objections.js';
 import { unlistedMark, objectionList } from '../js/ui/disputes.js';
 import { nextButton } from '../js/ui/next.js';
+import { announce } from '../js/ui/a11y.js';
 
 // ----------------------------------------------------------------- scoring
 /** Wordle marks with the standard rule for repeated letters. */
@@ -80,6 +81,19 @@ function fail(msg) {
  * @param {string} cfg.id
  * @param {object} cfg.meta
  */
+const MARK_TEXT = { correct: 'doğru yerde', present: 'var ama yeri yanlış', absent: 'yok' };
+
+/**
+ * A guess and its score in words, for screen readers: "KALEM: K doğru yerde, A var ama yeri yanlış,
+ * L yok, …" (+/− scoring: "KALEM: 2 doğru yerde, 1 yanlış yerde"; not scored yet: "KALEM: puanlanıyor").
+ */
+export function feedbackWords(word, result, show = upperTR) {
+  const chars = [...(word || '')];
+  if (Array.isArray(result)) return `${show(word)}: ${chars.map((ch, i) => `${show(ch)} ${MARK_TEXT[result[i]] || ''}`.trim()).join(', ')}`;
+  if (result) return `${show(word)}: ${result.plus} doğru yerde, ${result.minus} yanlış yerde`;
+  return `${show(word)}: puanlanıyor`;
+}
+
 export function createGame(cfg) {
   const kind = cfg.kind;
   const isNumber = kind === 'number';
@@ -330,8 +344,6 @@ export function createGame(cfg) {
   const unit = isNumber ? 'rakam' : 'harf';
   const show = (w) => (isNumber ? w : upperTR(w));
 
-  const MARK_TEXT = { correct: 'doğru yerde', present: 'var ama yeri yanlış', absent: 'yok' };
-
   function tileRow(word, result, length, { small = false, pending = false } = {}) {
     const chars = [...(word || '')];
     const tiles = [];
@@ -344,7 +356,9 @@ export function createGame(cfg) {
       }, show(ch)));
     }
     const hasPm = (result && !Array.isArray(result)) || (pending && currentFeedback === 'plusminus');
-    const row = el('div', { class: `tile-row ${small ? 'compact' : ''} ${pending ? 'pending-row' : ''} ${hasPm ? 'with-pm' : ''}` }, tiles);
+    // a guess (scored or on its way) is named as a whole: its letters and what each one got
+    const label = word && (result || pending) ? feedbackWords(word, result, show) : null;
+    const row = el('div', { class: `tile-row ${small ? 'compact' : ''} ${pending ? 'pending-row' : ''} ${hasPm ? 'with-pm' : ''}`, role: label ? 'group' : null, 'aria-label': label }, tiles);
     if (result && !Array.isArray(result)) {
       row.append(el('span', { class: 'pm' },
         el('span', { class: 'pm-plus' }, `+${result.plus}`), ' ',
@@ -401,6 +415,8 @@ export function createGame(cfg) {
     if (!rows.length) rows.push(el('p', { class: 'hint' }, 'Henüz tahmin yok.'));
     return el('div', { class: 'tiles' }, rows);
   }
+
+  let seenScored = null; // how many guesses of each player were scored when this device last drew the game
 
   function render(state, viewer, container, sendMove, ctx = {}) {
     const players = ctx.players || ['Oyuncu 1', 'Oyuncu 2'];
@@ -616,6 +632,22 @@ export function createGame(cfg) {
     // the guess list grows above the keyboard: keep GİR on screen, also while waiting, so the page
     // scrolls right after your own guess and not when the turn comes back
     keysIntoView(kbBox);
+    // screen readers hear each guess once it is scored: session.js says the turn line after this draw,
+    // so the news goes out just after it, with that line
+    const scored = [0, 1].map((p) => state.guesses[p].filter((g) => g.result != null));
+    const news = seenScored && seenScored.id === state.id
+      ? [0, 1].filter((p) => scored[p].length > seenScored.n[p]).map((p) => {
+        const g = scored[p][scored[p].length - 1];
+        return `${p === viewer ? 'Tahminin' : `${nameSuffix(players[p], 'in')} tahmini`} ${feedbackWords(g.word, g.result, show)}`;
+      })
+      : [];
+    seenScored = { id: state.id, n: scored.map((list) => list.length) };
+    if (news.length) {
+      queueMicrotask(() => {
+        const line = typeof container.querySelector === 'function' ? container.querySelector('.status-line') : null;
+        announce(`${news.join('. ')}.${line ? ` ${line.textContent}` : ''}`, players);
+      });
+    }
     return () => cleanups.forEach((fn) => fn());
   }
 

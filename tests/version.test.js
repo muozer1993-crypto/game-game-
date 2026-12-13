@@ -44,3 +44,60 @@ test('tema: "sistem karanlık" kuralları yalnızca karanlık medya sorgusunun i
   }
   assert.deepEqual(leaks, []);
 });
+
+// sw.js run against small stand-ins for the worker's globals: what an install leaves behind.
+async function installSw({ failPath = null, sameVersion = false } = {}) {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  // the previous version's cache, or (sw.js edited without a VERSION bump) the active worker's cache of the same name
+  const oldName = sameVersion ? `oyun-gecesi-${src.match(/const VERSION = '([^']+)'/)[1]}` : 'oyun-gecesi-v1';
+  const stores = new Map([[oldName, new Map([['./index.html', 'old']])]]);
+  const cacheOf = (m) => ({ put: async (k, v) => { m.set(String(k), v); }, match: async (k) => m.get(String(k)), keys: async () => [...m.keys()] });
+  const caches = {
+    open: async (name) => { if (!stores.has(name)) stores.set(name, new Map()); return cacheOf(stores.get(name)); },
+    delete: async (name) => stores.delete(name),
+    has: async (name) => stores.has(name),
+    keys: async () => [...stores.keys()],
+  };
+  const handlers = {}; const fetched = []; let skipped = false;
+  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting: async () => { skipped = true; }, clients: { claim: async () => {} } };
+  class Request { constructor(url, init = {}) { this.url = url; this.cache = init.cache; } }
+  const fetch = async (req) => {
+    fetched.push([req.url, req.cache]);
+    const ok = !failPath || req.url.split('?')[0] !== failPath;
+    return { ok, status: ok ? 200 : 503, body: req.url };
+  };
+  const sw = new Function('self', 'caches', 'fetch', 'Request', 'location', `${src}\nreturn { SHELL, VERSION, CACHE };`)(self, caches, fetch, Request, { origin: 'https://example.test' });
+  let pending = null;
+  handlers.install({ waitUntil: (p) => { pending = p; } });
+  const outcome = await pending.then(() => 'ok', (err) => `failed: ${err.message}`);
+  return { ...sw, outcome, skipped, stores, fetched, oldName };
+}
+
+test('çevrimdışı: yeni sürüm her dosyasını indirince kurulur (CDN kopyası değil: ?v=, adres sorgusuz saklanır)', async () => {
+  if (typeof process === 'undefined' || !process.versions || !process.versions.node) return; // browser: nothing to read
+  const r = await installSw();
+  assert.equal(r.outcome, 'ok');
+  assert.ok(r.skipped, 'the new version takes over');
+  assert.equal(r.fetched.length, r.SHELL.length);
+  for (const [url, mode] of r.fetched) {
+    assert.ok(url.endsWith(`?v=${r.VERSION}`), url);
+    assert.equal(mode, 'reload', 'past the browser cache');
+  }
+  assert.deepEqual([...r.stores.get(r.CACHE).keys()], r.SHELL, 'stored under the plain URLs the app asks for');
+});
+
+test('çevrimdışı: bir dosya inmezse kurulum başarısız olur, eski sürüm ve önbelleği kalır', async () => {
+  if (typeof process === 'undefined' || !process.versions || !process.versions.node) return; // browser: nothing to read
+  const r = await installSw({ failPath: './data/words-tr.txt' });
+  assert.ok(r.outcome.startsWith('failed'), r.outcome);
+  assert.ok(r.outcome.includes('words-tr.txt'), 'the error names the file');
+  assert.ok(!r.skipped, 'the old worker stays in charge');
+  assert.ok(!r.stores.has(r.CACHE), 'the half-filled cache is dropped (the next load tries again)');
+  assert.equal(r.stores.get('oyun-gecesi-v1').get('./index.html'), 'old', 'the old cache is untouched');
+  // sw.js edited without a VERSION bump: the cache of that name is the active worker's, it is not dropped
+  const same = await installSw({ failPath: './data/words-tr.txt', sameVersion: true });
+  assert.ok(same.outcome.startsWith('failed') && !same.skipped);
+  assert.equal(same.oldName, same.CACHE);
+  assert.ok(same.stores.has(same.CACHE) && same.stores.get(same.CACHE).has('./index.html'), 'the active cache stays');
+});

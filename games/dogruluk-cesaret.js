@@ -9,7 +9,7 @@ export const meta = {
   group: 'tanisma',
   name: 'Doğruluk mu Cesaret mi?',
   icon: '🎭',
-  description: 'Sırayla doğruluk ya da cesaret seç; rakibin "yaptı" derse puan senin.',
+  description: 'Sırayla doğruluk ya da cesaret seç; rakibin "Yaptı" derse puan senin.',
   rules: [
     'Sırası gelen "Doğruluk" (bir soruya dürüstçe cevap) ya da "Cesaret" (küçük bir görev) seçer. Kart gelir; bir kez "Başka kart" diyebilirsin.',
     'Diğer oyuncu hakemdir: cevap ya da görev tamamlandıysa "Yaptı" der. Cesaret 2, doğruluk 1 puan; pas 0.',

@@ -1,6 +1,6 @@
 import { test, assert } from './runner.js';
 import { loadTaste, hasTaste, addSeed, learn, affinity, knownArtists, weighMix, anchorsOf, markPlayed, playedRecently, forgetTaste, skipTaste } from '../js/lib/taste.js';
-import { mixPool, sourcesFrom, packOwn, unpackOwn } from '../js/lib/songs.js';
+import { mixPool, sourcesFrom, packOwn, unpackOwn, normKey, playerKey } from '../js/lib/songs.js';
 
 // a phone's storage for the test (the browser has its own)
 function withStorage(fn) {
@@ -75,4 +75,24 @@ test('öğrenen karışım: soruyu geçen oyuncuya bir daha sorulmaz', () => wit
   skipTaste('Can');
   assert.equal(hasTaste('Can'), true);
   assert.deepEqual(knownArtists('Can'), [], 'nothing known yet: the mix falls back to well-known songs');
+}));
+
+test('öğrenen karışım: ad büyük harfle ya da İ/I farkıyla yazılsa da aynı oyuncu, eski kayıt okunur', () => withStorage(() => {
+  assert.equal(playerKey('ALİ'), 'ali');
+  assert.equal(playerKey('ALI'), 'ali');
+  assert.equal(playerKey('  Ali  '), 'ali');
+  assert.equal(playerKey('IŞIK'), playerKey('Işık'));
+  assert.equal(playerKey('İlayda'), playerKey('ILAYDA'));
+  assert.equal(playerKey('I\u0307layda'), 'ilayda', 'a decomposed İ too');
+  for (const n of ['Mustafa', 'Ayşe', 'Gül', 'Ömer', 'Ali Can']) assert.equal(playerKey(n), normKey(n), `${n} keeps the key it had`);
+  addSeed('Ali', { name: 'Duman', id: 14826 }, 1);
+  assert.equal(hasTaste('ALİ'), true);
+  assert.equal(hasTaste('ALI'), true);
+  // a profile saved before v141 under the old key (English lower case: 'i̇layda') is still found, and kept
+  localStorage.setItem(`oyun-gecesi:song-taste:${normKey('İlayda')}`, JSON.stringify({ artists: { teoman: { name: 'Teoman', seen: 2, knew: 2, at: 1 } }, learned: [] }));
+  assert.equal(hasTaste('İlayda'), true);
+  learn('İlayda', { a: 'Duman', t: 'Bu Akşam' }, { artistOk: true, songOk: true }, 'x1', 2);
+  assert.deepEqual(Object.keys(loadTaste('ILAYDA').artists).sort(), ['duman', 'teoman'], 'saved under the new key with the old data');
+  forgetTaste('ılayda');
+  assert.equal(hasTaste('İlayda'), false, 'forgetting under the new key hides the old record');
 }));
