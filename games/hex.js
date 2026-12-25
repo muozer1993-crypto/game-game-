@@ -6,7 +6,7 @@ import { nameSuffix } from '../js/lib/tr.js';
 export const meta = {
   group: 'masa',
   name: 'Hex',
-  icon: '⬡',
+  icon: '🔷',
   description: 'Altıgen tahtada sırayla taş koy; kendi iki kenarını bağlayan kazanır.',
   rules: [
     'Tahta altıgenlerden oluşan bir eşkenar dörtgendir. Bir oyuncu üst ile alt kenarı, diğeri sol ile sağ kenarı bağlamaya çalışır.',

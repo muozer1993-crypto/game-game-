@@ -8,7 +8,7 @@ import { nameSuffix } from '../js/lib/tr.js';
 import { discCanvas, keyDot, triangleCanvas } from '../js/ui/paint.js';
 
 export const meta = {
-  group: 'kart',
+  group: 'masa',
   name: 'Tavla',
   icon: '🎲',
   description: 'Klasik tavla: zar at, pulları ev bölgene taşı, hepsini topla.',

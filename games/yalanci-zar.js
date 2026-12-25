@@ -11,7 +11,7 @@ import { nameSuffix } from '../js/lib/tr.js';
 export const meta = {
   group: 'kart',
   name: 'Yalancı Zar',
-  icon: '🎲',
+  icon: '🤥',
   description: 'Zarların gizli; masadaki zarlar üstüne blöf yap, rakibin blöfünü yakala.',
   rules: [
     'İkiniz de zarlarınızı gizlice atarsınız (varsayılan 5 zar). Sırası gelen, masadaki bütün zarlar hakkında bir teklif verir: "en az 3 tane 5 var" gibi. Birler jokerdir: teklif edilen yüz yerine sayılır (ayarlardan kapatılabilir; kapalıyken birler de teklif edilebilen sıradan bir yüzdür).',

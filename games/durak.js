@@ -7,7 +7,7 @@ import { nameSuffix } from '../js/lib/tr.js';
 export const meta = {
   group: 'kart',
   name: 'Durak',
-  icon: '🃏',
+  icon: '🛡️',
   description: 'Saldır, savun ya da kartları al; deste bitince elinde kart kalan "durak" olur.',
   rules: [
     '36 kart (6–As), destenin altındaki kart kozu gösterir. Altışar kart dağıtılır; en küçük kozu olan başlar.',

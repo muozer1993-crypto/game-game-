@@ -6,7 +6,7 @@ import { createRng, shuffle } from '../js/lib/rng.js';
 export const meta = {
   group: 'kart',
   name: 'Pişti',
-  icon: '🂡',
+  icon: '🃏',
   description: 'Masadaki kartla aynı değeri ya da vale at, yığını al. Hedef puana (51, 101 ya da 151) ilk ulaşan kazanır.',
   rules: [
     'Her oyuncuya 4 kart dağıtılır, masaya 4 kart konur (yalnızca üstteki açık). Sırası gelen elinden bir kart atar.',

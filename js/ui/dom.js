@@ -150,6 +150,19 @@ export function toastHost() {
   return host;
 }
 
+/**
+ * Where a message at the top goes: just below the screen's title bar while that bar is on screen (a
+ * message on the title would leave a clipped title peeking out), else near the top edge (css default).
+ */
+function placeTop(host) {
+  try {
+    const bar = document.querySelector('#app .topbar');
+    const bottom = bar ? bar.getBoundingClientRect().bottom : 0;
+    if (bottom > 0) host.style.setProperty('--toast-top', `${Math.round(bottom + 6)}px`);
+    else host.style.removeProperty('--toast-top');
+  } catch { /* no layout (tests) */ }
+}
+
 /** Short non-blocking message at the bottom of the screen (or the top, see below). */
 export function toast(message, { duration = 2200, kind = '', top } = {}) {
   const host = toastHost();
@@ -165,6 +178,7 @@ export function toast(message, { duration = 2200, kind = '', top } = {}) {
   const auto = top === undefined && kind === 'error';
   host.textContent = message;
   let place = (auto ? coversControls(host, spot) : top) ? ' top' : '';
+  if (place) placeTop(host);
   host.className = `toast show ${kind}${place}`.replace(/\s+/g, ' ').trim();
   clearTimeout(toastTimer);
   // it fades out where it is now (liftToast may have moved it to the top meanwhile)
@@ -175,6 +189,7 @@ export function toast(message, { duration = 2200, kind = '', top } = {}) {
     requestAnimationFrame(() => {
       if (seq !== toastSeq || !host.classList.contains('show')) return;
       const now = coversControls(host, spot) ? ' top' : '';
+      if (now) placeTop(host); // the next screen's title bar may sit elsewhere
       if (now !== place) { place = now; host.classList.toggle('top', !!now); }
     });
   }
@@ -186,5 +201,5 @@ export function toast(message, { duration = 2200, kind = '', top } = {}) {
  */
 export function liftToast() {
   const host = typeof document === 'undefined' ? null : document.getElementById('toast');
-  if (host && host.classList.contains('show')) host.classList.add('top');
+  if (host && host.classList.contains('show')) { placeTop(host); host.classList.add('top'); }
 }

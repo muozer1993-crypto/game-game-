@@ -10,7 +10,7 @@ import { points, wordList, reviewMove, reviewScreen, afterFinish } from './harf-
 export const meta = {
   group: 'kelime',
   name: 'Kelime Türetme',
-  icon: '🔠',
+  icon: '📝',
   description: 'Aynı harflerden süre dolana kadar kelime türet; uzun kelime çok puan.',
   rules: [
     'İkinize de aynı harfler gelir. Harflere sırayla dokunarak kelime oluştur; her harf, rafta kaç tane varsa o kadar kullanılır. En az 3 harf, kelime listesinde olmalı.',

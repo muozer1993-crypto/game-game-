@@ -10,7 +10,7 @@ import { SUITS, cardText } from './pisti.js';
 export const meta = {
   group: 'kart',
   name: 'Sekizler',
-  icon: '🃏',
+  icon: '8️⃣',
   description: 'Üstteki kartla aynı renk ya da aynı sayıyı at; sekiz jokerdir, renk seçtirir.',
   rules: [
     'Yedişer kart dağıtılır, bir kart açılır. Sırası gelen, açık kartla aynı renkten (♠♥♦♣) ya da aynı sayıdan bir kart atar. Sekizler her zaman atılır ve atan yeni rengi söyler.',

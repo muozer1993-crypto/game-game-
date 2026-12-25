@@ -10,7 +10,7 @@ import { SUITS } from './pisti.js';
 export const meta = {
   group: 'kart',
   name: 'Altmışaltı (66)',
-  icon: '🃏',
+  icon: '💍',
   description: 'Altışar kart, açık koz, evlilikler; eli ilk 66 puanı toplayan alır.',
   rules: [
     'Yirmi dört kart (9, 10, J, Q, K, A), altışar dağıtılır; bir kart koz olarak açılır. Puanlar: A 11, 10 10, K 4, Q 3, J 2, 9 0. Eli kazanan önce desteden çeker, sonra diğeri çeker ve kazanan açar.',

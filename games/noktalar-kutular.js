@@ -6,7 +6,7 @@ import { backdrop } from '../js/ui/paint.js';
 export const meta = {
   group: 'masa',
   name: 'Noktalar ve Kutular',
-  icon: '🔲',
+  icon: '📦',
   description: 'Noktaların arasına çizgi çek; kutuyu kapatan puanı alır ve bir daha oynar.',
   rules: [
     'Sırayla iki nokta arasına bir çizgi çekilir. Bir kutunun dördüncü kenarını çeken kutuyu alır ve yeniden oynar.',

@@ -8,7 +8,7 @@ import { createRng, shuffle } from '../js/lib/rng.js';
 export const meta = {
   group: 'zeka',
   name: 'Sudoku Düellosu',
-  icon: '🔢',
+  icon: '🧩',
   description: 'Aynı sudoku ikinize; önce doğru çözen kazanır.',
   rules: [
     'İkinize de aynı bulmaca gelir. Kareye dokun, 1–9 tuşla; çakışan rakamlar kırmızı görünür.',

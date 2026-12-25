@@ -6,7 +6,7 @@ import { nameSuffix } from '../js/lib/tr.js';
 export const meta = {
   group: 'masa',
   name: 'Satranç',
-  icon: '♞',
+  icon: '♟️',
   description: 'Klasik satranç: rok, geçerken alma, piyon terfisi, şah mat, pat.',
   rules: [
     'Beyaz başlar; ilk oyuncunun rengi her turda rastgele belirlenir. Taşına dokun, gidebileceği kareler işaretlenir; sonra gitmek istediğin kareye dokun.',

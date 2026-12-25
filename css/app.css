@@ -42,9 +42,11 @@
   --key-absent-fg: #ffffff;
   --tile-border: #bdb6d0;
   --switch-off: #8f88a6; /* an unticked switch: 3.4:1 on the card */
+  --input-border: #8b85a3; /* a field's edge: 3.5:1 on the card, 3.2:1 on the page */
   --radius: 14px; /* buttons (cards round off more: 18px) */
   --shadow: 0 1px 2px rgba(45, 25, 95, 0.06), 0 8px 20px -12px rgba(45, 25, 95, 0.25);
   --font-display: 'Baloo 2', ui-rounded, 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%235d5870' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%235d5870' stroke-width='2.2'/%3E%3Cpath d='M13 13l4.2 4.2' stroke='%235d5870' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
   /* the colours: a deep "solid" (fills under --on-solid text, accent text on the page: 5.4:1 or more
@@ -66,9 +68,10 @@
   --c-fav-vivid: #f5b301;
   --c-fav-fill: #f4b41a; /* gold is bright only under dark text */
   --c-fav-on: #2b1d00;
-  --star: #a87400; /* a starred game: 3:1 or more on the tiles */
+  --star: #9a6b00; /* a starred game: 3.4:1 or more on every tile's tint, 4.7:1 on white */
   --shadow-base: transparent; /* coloured shadows fade out (dark: into black, no glow on the dark page) */
-  --badge-mix: 0%; /* emoji badges: white here; dark themes lift them to a mid tone, so black emoji (⚫ ♟️) still show */
+  --badge-mix: 0%; /* emoji badges: white here; dark themes give them a light pastel of the accent, so black emoji (⚫ ♟️) still show */
+  --badge-ink: #2a2440; /* a text-only glyph on a badge (Domino's tile): the badges are light in both themes */
   /* light first, but the app supports dark itself (see @media below): this keeps browsers'
      forced dark modes (Chrome/Samsung Internet) from re-colouring the pages and images */
   color-scheme: light dark;
@@ -101,6 +104,7 @@
     --key-absent-fg: #8a83a0;
     --tile-border: #463e5c;
     --switch-off: #736b8f;
+    --input-border: #776f94; /* 3.6:1 on the card, 4:1 on the page */
     --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 22px -14px rgba(0, 0, 0, 0.75);
     --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%23aaa3c0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%23aaa3c0' stroke-width='2.2'/%3E%3Cpath d='M13 13l4.2 4.2' stroke='%23aaa3c0' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -124,7 +128,8 @@
     --c-fav-on: #15111f;
     --star: #ffd166;
     --shadow-base: #000;
-    --badge-mix: 40%;
+    --badge-mix: 72%;
+    --badge-ink: #2a2440;
     color-scheme: dark;
   }
 }
@@ -155,6 +160,7 @@
   --key-absent-fg: #8a83a0;
   --tile-border: #463e5c;
   --switch-off: #736b8f;
+  --input-border: #776f94;
   --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 22px -14px rgba(0, 0, 0, 0.75);
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%23aaa3c0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%23aaa3c0' stroke-width='2.2'/%3E%3Cpath d='M13 13l4.2 4.2' stroke='%23aaa3c0' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -177,7 +183,8 @@
   --c-fav-on: #15111f;
   --star: #ffd166;
   --shadow-base: #000;
-  --badge-mix: 40%;
+  --badge-mix: 72%;
+  --badge-ink: #2a2440;
   color-scheme: dark;
 }
 /* the light theme picked by hand: light form controls, and "only" keeps Chrome's "Darken websites" out
@@ -204,7 +211,7 @@
   --accent-deep: color-mix(in srgb, var(--accent) 70%, #000); /* the edge under a filled button */
   --accent-deeper: color-mix(in srgb, var(--accent) 84%, #000); /* a filled banner's far end: --on-accent text stays 4.5:1 */
   --accent-glow: color-mix(in srgb, var(--accent-vivid) 55%, var(--shadow-base));
-  --accent-badge: color-mix(in srgb, var(--accent) var(--badge-mix), var(--card));
+  --accent-badge: color-mix(in srgb, var(--accent) var(--badge-mix), #fff); /* light in both themes: every emoji reads on it */
 }
 
 * { box-sizing: border-box; }
@@ -214,7 +221,7 @@ html, body { overscroll-behavior-y: contain; }
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-body);
   font-size: 17px;
   line-height: 1.4;
   -webkit-text-size-adjust: 100%;
@@ -225,10 +232,14 @@ body {
 /* a game's screens: a wash of its category's colour behind the topbar and the scoreboard */
 :root[data-group] body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-vivid) 13%, var(--bg)), var(--bg) 210px); background-repeat: no-repeat; }
 #app {
+  --gutter: 16px;
   max-width: 560px;
   margin: 0 auto;
-  padding: 8px 16px 32px;
+  padding: 8px var(--gutter) 32px;
 }
+/* a 320-px phone: the setup and tournament screens' cards reach further out, all of them alike, so a
+   select keeps the room for its longest option (#app[data-screen]: js/app.js) */
+@media (max-width: 359px) { #app[data-screen="setup"], #app[data-screen="tournament"] { --gutter: 8px; } }
 h1, h2, h3 { margin: 0 0 8px; line-height: 1.2; font-family: var(--font-display); font-weight: 800; }
 h2 { font-size: 1.15rem; }
 p { margin: 0 0 10px; }
@@ -247,13 +258,13 @@ a { color: var(--accent-ink); }
 /* top bar */
 .topbar {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) 44px; /* the same width on both sides: the title sits in the middle */
   align-items: center;
   gap: 8px;
   padding: 8px 0 12px;
   min-height: 52px;
 }
-.topbar-title { font-size: 1.25rem; text-align: center; margin: 0; letter-spacing: 0.005em; }
+.topbar-title { font-size: 1.25rem; text-align: center; margin: 0; letter-spacing: 0.005em; text-wrap: balance; }
 /* the back and rules buttons wear the accent: a game's category colour while it is open */
 .topbar .btn-icon { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-line); box-shadow: 0 3px 0 var(--accent-line); font-weight: 800; }
 .topbar .btn-icon:active { box-shadow: 0 1px 0 var(--accent-line); }
@@ -265,8 +276,15 @@ a { color: var(--accent-ink); }
   font-size: 0.68rem; line-height: 12px; font-weight: 600; text-align: center; color: var(--correct-text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
 }
-.topbar .select { justify-self: end; }
-.topbar .select { width: auto; min-width: 44px; max-width: 150px; padding: 6px 28px 6px 10px; font-size: 0.8rem; background-position: right 9px center; }
+/* the theme choice: a 44-px button like the sound one beside it; the real select lies on it, unseen, and
+   opens the phone's own list (Sistem / Açık / Koyu) */
+.theme-pick { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); font-size: 1.3rem; line-height: 1; }
+.theme-pick .select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+.theme-pick:focus-within { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+@supports selector(:has(*)) { /* the ring for the keyboard only, as on the buttons (not after a tap) */
+  .theme-pick:focus-within { outline: none; }
+  .theme-pick:has(.select:focus-visible) { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+}
 
 /* buttons: chunky, with a coloured edge underneath that the press pushes in */
 .btn {
@@ -300,8 +318,12 @@ a { color: var(--accent-ink); }
 .btn-block { display: flex; width: 100%; }
 .btn-icon { width: 44px; min-height: 44px; padding: 0; font-size: 1.3rem; }
 .btn-small { min-height: 40px; padding: 6px 12px; font-size: 0.95rem; }
-/* the big buttons around the games (not inside a board) speak in the display face */
-.btn-big:not(.game-box .btn-big), .handoff .btn { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.01em; }
+/* every button around the games (not inside a board) speaks in the display face: buttons stacked on one
+   screen share one typeface */
+.btn:not(.game-box .btn), .handoff .btn { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.01em; }
+/* a destructive action (resetting scores): quiet, in the danger colour */
+.btn-danger-quiet { background: color-mix(in srgb, var(--danger) 9%, var(--card)); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--card)); box-shadow: 0 2px 0 color-mix(in srgb, var(--danger) 30%, var(--card)); }
+.btn-danger-quiet:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--danger) 30%, var(--card)); background: color-mix(in srgb, var(--danger) 16%, var(--card)); }
 
 /* cards & lists */
 .card {
@@ -337,7 +359,7 @@ a { color: var(--accent-ink); }
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--input-border);
   border-radius: 12px;
   background: var(--card);
   color: var(--fg);
@@ -345,13 +367,15 @@ a { color: var(--accent-ink); }
   box-shadow: inset 0 2px 0 rgba(30, 20, 70, 0.04);
   transition: border-color 150ms, box-shadow 150ms;
 }
-.input:focus, .select:focus, textarea.input:focus { border-color: var(--accent-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-vivid) 28%, transparent); }
-.input:focus-visible, .select:focus-visible { outline: none; } /* the ring above is the focus mark */
+.input:focus, .select:focus, textarea.input:focus { border-color: var(--accent-ink); }
+/* the focus mark: a solid ring in the accent's ink round the field (1px edge + 2px), as strong as the buttons' */
+.input:focus-visible, .select:focus-visible, textarea.input:focus-visible { outline: none; border-color: var(--accent-ink); box-shadow: 0 0 0 2px var(--accent-ink); }
 /* our own arrow, in the theme's colours (a native one can come out black on the dark page) */
 .select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: var(--chev); background-repeat: no-repeat; background-position: right 12px center; cursor: pointer; }
 .select option { color: var(--fg); background: var(--card); }
 .input::placeholder, textarea.input::placeholder { color: var(--muted); opacity: 1; }
-.input-code { text-transform: uppercase; letter-spacing: 0.3em; font-size: 1.4rem; text-align: center; font-weight: 700; }
+.input-code { text-transform: uppercase; letter-spacing: 0.3em; text-indent: 0.3em; font-size: 1.4rem; text-align: center; font-weight: 700; } /* the indent evens out the spacing after the last letter: the code sits in the middle */
+.input-code::placeholder { font-weight: 600; letter-spacing: 0.12em; } /* an empty field must not look filled in */
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 359px) { .field .select { padding-left: 8px; padding-right: 24px; background-position: right 7px center; } } /* a 320-px phone: room for the chosen option's text */
 /* a switch for the yes/no settings (setup, two phones) */
@@ -364,31 +388,60 @@ a { color: var(--accent-ink); }
   content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
   background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); transition: transform 150ms ease-out;
 }
+/* on: the track in the accent (the vivid one in dark, where the accent is pale), the knob white in both states */
 .field-toggle input[type="checkbox"]:checked { background: var(--accent); }
-.field-toggle input[type="checkbox"]:checked::before { transform: translateX(20px); background: var(--card); } /* white on the deep light-theme colour, dark on the pale dark-theme one */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .field-toggle input[type="checkbox"]:checked { background: var(--accent-vivid); } }
+:root[data-theme="dark"] .field-toggle input[type="checkbox"]:checked { background: var(--accent-vivid); }
+.field-toggle input[type="checkbox"]:checked::before { transform: translateX(20px); }
 input[type="checkbox"] { accent-color: var(--accent); }
 
 details.rules { margin: 10px 0; }
 .record { font-size: 0.9rem; margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; border-radius: 10px; }
+/* our own chevron instead of the browser's triangle (it takes the triangle's place: the row keeps its size) */
+details.rules > summary { list-style: none; }
+details.rules > summary::-webkit-details-marker { display: none; }
+details.rules:not(.rules-card) > summary::before {
+  content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.55em 0.12em 0.15em;
+  border-right: 2.5px solid var(--accent-ink); border-bottom: 2.5px solid var(--accent-ink); transform: rotate(-45deg); transition: transform 150ms;
+}
+details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-0.1em) rotate(45deg); }
 .rules-body p { margin-bottom: 8px; }
 
-/* scoreboard: two chunky cards, the one on turn in the game's colour */
+/* scoreboard: two chips alike, each with the player's initial; the one on turn lit in the game's colour
+   (a tint, a bold name, the initial filled): nothing changes size when the turn passes */
 .scoreboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 4px 0 12px;
 }
-.score-cell { text-align: center; padding: 6px 4px; border-radius: 16px; border: 2px solid var(--border); min-width: 0; background: var(--card); box-shadow: 0 3px 0 var(--btn-lip); }
-.score-cell.active { border-color: var(--accent); background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 3px 0 var(--accent-deep); }
-.score-name { font-size: 0.9rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.score-cell.active .score-name, .score-cell.active .score-name .muted { color: var(--on-accent); font-weight: 700; }
-.score-value { font-size: 1.4rem; font-weight: 800; font-family: var(--font-display); }
-/* the display face's figures are small for their size: larger, on a line as tall as the old one */
-.score-value { font-size: 1.68rem; line-height: 1.167; font-variant-numeric: tabular-nums; }
-.score-sep { color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; }
+.score-cell {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 6px 12px 6px 6px; border-radius: 999px; border: 2px solid var(--border);
+  background: var(--card); box-shadow: var(--shadow);
+  transition: background-color 160ms, border-color 160ms;
+}
+.score-cell.p1 { flex-direction: row-reverse; padding: 6px 6px 6px 12px; text-align: right; } /* the second player mirrored: the scores meet in the middle */
+.score-avatar {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--secondary); color: var(--secondary-fg); font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; line-height: 1;
+  transition: background-color 160ms, color 160ms;
+}
+.score-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.15; }
+.score-name { font-size: 0.82rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-value { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.12; font-variant-numeric: tabular-nums; }
+.score-cell.active { background: var(--accent-tint); border-color: var(--accent-line); }
+.score-cell.active .score-avatar { background: var(--accent); color: var(--on-accent); }
+.score-cell.active .score-name { color: var(--fg); font-weight: 800; }
+.score-cell.active .score-name .muted { color: var(--muted); }
+.score-sep { color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
+@media (max-width: 359px) {
+  .score-cell { gap: 6px; padding-right: 8px; }
+  .score-cell.p1 { padding-left: 8px; padding-right: 6px; }
+  .score-avatar { width: 32px; height: 32px; font-size: 0.95rem; }
+}
 
 /* play screen */
 .game-box { min-height: 200px; }
@@ -418,7 +471,6 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .status-line:focus, h1[tabindex="-1"]:focus { outline: none; } /* it takes the focus only to keep the keyboard's place after a move */
 .play-actions { margin-top: 16px; }
-.result-banner { font-size: 1.3rem; font-weight: 700; text-align: center; margin: 8px 0 12px; }
 .status-line { text-align: center; margin: 8px 0; min-height: 1.4em; }
 .status-line strong { font-size: 1.15rem; }
 /* board games: the turn line keeps two lines' room, so a long name wrapping it does not move the board */
@@ -778,7 +830,7 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .handoff {
   border-radius: 26px;
   background: linear-gradient(165deg, var(--accent-soft), var(--card) 78%);
-  box-shadow: inset 0 0 0 1px var(--accent-line), 0 6px 0 var(--accent-line), 0 20px 36px -24px var(--accent-glow);
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 18px 34px -22px var(--accent-glow), var(--shadow); /* a card, not a button: no edge underneath */
 }
 .handoff-icon { background: radial-gradient(circle closest-side, var(--accent-tint) 96%, transparent 100%) center / 4.2rem 4.2rem no-repeat; }
 .handoff h2 { color: var(--accent-ink); }
@@ -852,6 +904,21 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   .overlay-card { max-width: 480px; max-height: 85vh; border-radius: 26px; border-bottom: 1px solid var(--border); padding-bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .overlay-card { animation: none; } }
+/* the rules sheet: its title and a × stay at the top, "Tamam" at the bottom, the rules scroll between
+   them (a soft fade says there is more); the reconnect window keeps the plain card */
+.overlay-card.rules-sheet { display: flex; flex-direction: column; overflow: hidden; padding: 0; max-height: 88vh; max-height: 88dvh; }
+.sheet-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 16px 14px 6px 18px; }
+.sheet-head h2 { flex: 1; min-width: 0; margin: 9px 0 0; text-wrap: balance; }
+.sheet-close { flex: none; font-size: 1.5rem; background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-line); box-shadow: 0 3px 0 var(--accent-line); }
+.sheet-close:active { box-shadow: 0 1px 0 var(--accent-line); }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 18px; }
+.overlay-card .sheet-body .rules-body { margin: 0; }
+.sheet-foot { position: relative; flex: none; padding: 8px 18px calc(16px + env(safe-area-inset-bottom)); background: var(--card); }
+.sheet-foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(to bottom, transparent, var(--card)); pointer-events: none; }
+@media (min-width: 600px) and (min-height: 560px) {
+  .overlay-card.rules-sheet { max-height: 85vh; padding-bottom: 0; }
+  .sheet-foot { padding-bottom: 18px; }
+}
 
 /* toast */
 .toast {
@@ -861,10 +928,11 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   transform: translateX(-50%) translateY(20px);
   background: var(--fg);
   color: var(--bg);
-  padding: 11px 18px;
-  border-radius: 16px;
+  padding: 12px 20px;
+  border-radius: 24px; /* a pill for a one-line message, soft corners for a longer one */
   font-weight: 700;
-  box-shadow: 0 12px 30px -12px rgba(10, 5, 30, 0.55);
+  line-height: 1.3;
+  box-shadow: 0 2px 6px rgba(10, 5, 30, 0.18), 0 14px 32px -12px rgba(10, 5, 30, 0.55);
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms, transform 150ms;
@@ -875,7 +943,8 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.error { background: var(--danger); color: var(--danger-fg); }
-.toast.top { top: calc(12px + env(safe-area-inset-top)); bottom: auto; transform: translateX(-50%) translateY(-20px); }
+/* at the top: below the screen's title bar while it shows (js/ui/dom.js sets --toast-top), never on the title */
+.toast.top { top: var(--toast-top, calc(12px + env(safe-area-inset-top))); bottom: auto; transform: translateX(-50%) translateY(-20px); }
 .toast.top.show { transform: translateX(-50%) translateY(0); }
 /* marks where the toast's lower edge sits (js/ui/dom.js measures what a toast there would cover) */
 .toast-spot { position: fixed; left: 0; bottom: calc(24px + env(safe-area-inset-bottom)); width: 0; height: 0; visibility: hidden; pointer-events: none; }
@@ -1109,7 +1178,6 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .tour-group { margin-top: 8px; }
 .tour-games { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
 .tour-game { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; padding: 4px 0; }
-.result-banner .muted { font-size: 0.95rem; font-weight: 600; margin-top: 4px; }
 
 /* ---- Beş Taş */
 .gm-board { display: grid; gap: 1px; max-width: 400px; margin: 8px auto; padding: 3px; background: #d7b26b; border-radius: 6px; }
@@ -1520,16 +1588,18 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
     radial-gradient(200px 140px at 0% 100%, rgba(59, 130, 246, 0.5), transparent 72%),
     radial-gradient(180px 120px at 58% 52%, rgba(168, 85, 247, 0.32), transparent 72%),
     linear-gradient(160deg, #2c2075 0%, #1c1552 100%);
-  box-shadow: 0 6px 0 #150f3d, 0 24px 40px -24px rgba(44, 32, 117, 0.95);
+  box-shadow: 0 24px 40px -24px rgba(44, 32, 117, 0.95); /* a header, not a button: no edge underneath */
+  display: flex; flex-direction: column;
 }
-.hero-bar { padding: 12px 0 8px; } /* the same height as the other screens' topbar */
-.hero .btn-icon, .hero .select {
-  background-color: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.3);
+/* the title comes first for the keyboard and screen readers (the focus lands on it), the bar above it on screen */
+.hero-bar { order: -1; padding: 12px 0 8px; } /* the same height as the other screens' topbar */
+.hero .btn-icon, .hero .theme-pick {
+  background-color: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
-.hero .select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.5l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.hero .select:focus { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45); }
-.hero :focus-visible { outline-color: #fff; }
+.hero .theme-pick:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
+.hero :focus-visible, .hero .theme-pick:focus-within { outline-color: #fff; }
+.hero .theme-pick:has(.select:focus-visible) { outline-color: #fff; } /* (a rule of its own: a browser without :has drops only this one) */
 .hero-deco { display: flex; justify-content: center; gap: 8px; min-width: 0; overflow: hidden; font-size: 1.4rem; line-height: 1.3; }
 .hero-deco span { display: inline-block; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
 .hero-deco span:nth-child(odd) { transform: rotate(-12deg) translateY(2px); }
@@ -1542,8 +1612,11 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 }
 @media (forced-colors: active) { .hero-title-glow { color: inherit; background: none; } }
 .hero-lead { color: rgba(255, 255, 255, 0.9); margin: 0 0 14px; max-width: 32em; }
-.hero .quick-row { margin: 0; gap: 8px; }
-.hero .quick-row .btn { min-height: 44px; border-radius: 999px; font-weight: 700; }
+.hero .quick-row { margin: 0; gap: 8px; flex-wrap: nowrap; } /* the two shortcuts share one row */
+.hero .quick-row .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 14px; border-radius: 999px; }
+.quick-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a narrow phone with both shortcuts: "Son oynanan:" and "oyun" are left to screen readers */
+@media (max-width: 419px) { .quick-row.has-last .quick-pre { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 .hero .quick-last { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
 .hero .quick-random { background: #fff; color: #2c2075; border-color: transparent; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.32); }
 .hero .quick-row .btn:active { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
@@ -1557,33 +1630,45 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   background-color: var(--card); background-image: linear-gradient(160deg, var(--accent-tint), var(--card) 88%); border-color: var(--accent-line);
   box-shadow: 0 4px 0 var(--accent-line), 0 14px 22px -18px var(--accent-glow);
 }
-.mode-card:active { box-shadow: 0 2px 0 var(--accent-line); }
+.mode-card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-line); background-image: linear-gradient(160deg, var(--accent-line), var(--accent-soft) 88%); }
 .mode-icon { font-size: 1.6rem; line-height: 1.1; margin-bottom: 4px; }
 .mode-title { font-family: var(--font-display); font-weight: 800; font-size: 1.06rem; line-height: 1.15; }
-.mode-sub { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-/* a short phone: the hero and the two tiles close up, so the first games show without scrolling */
-@media (max-height: 640px) {
-  .hero { padding-bottom: 14px; }
-  .hero-title { font-size: 2.1rem; margin: 2px 0 4px; }
-  .hero-lead { font-size: 0.92rem; line-height: 1.35; margin-bottom: 10px; }
-  .mode-card { min-height: 0; padding: 10px 12px; }
-  .mode-icon { font-size: 1.3rem; margin-bottom: 2px; }
+.mode-sub { font-family: var(--font-body); font-size: 0.82rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+/* a short phone (320x568, 360x640): the hero gives up its tagline and the two tiles become one-line
+   pills, so the first row of games shows without scrolling */
+@media (max-height: 700px) {
+  .hero { margin-bottom: 12px; padding-bottom: 14px; }
+  .hero-title { font-size: 2.05rem; margin: 0 0 12px; }
+  .hero-lead { display: none; }
+  .mode-row { margin-bottom: 10px; }
+  .mode-card { flex-direction: row; align-items: center; gap: 8px; min-height: 52px; padding: 7px 12px; border-radius: 18px; }
+  .mode-icon { font-size: 1.3rem; margin: 0; }
+  .mode-sub { display: none; }
+  .mode-title { font-size: 0.98rem; }
 }
+@media (max-height: 700px) and (max-width: 359px) { .mode-icon { display: none; } } /* 320 px: the words take two lines, not three */
 
 /* the search: a pill with a magnifier */
 .search-field { margin: 0 0 4px; }
 .search-field .input { min-height: 50px; border-radius: 999px; padding-left: 46px; background: var(--card) var(--search-ico) no-repeat 16px center; box-shadow: var(--shadow); }
-.search-field .input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-vivid) 28%, transparent), var(--shadow); }
+.search-field .input:focus-visible { box-shadow: 0 0 0 2px var(--accent-ink), var(--shadow); }
+/* the browser's blue clear button, in the theme's colours */
+.search-field .input::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-right: 4px; cursor: pointer; border-radius: 50%;
+  background: var(--muted) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M7.5 7.5l7 7m0-7l-7 7' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / 22px 22px no-repeat;
+}
 .search-none { margin: 12px 0 0; padding: 18px 14px; text-align: center; border: 2px dashed var(--border); border-radius: 18px; }
 
 /* each category: a coloured title with its badge, then its tiles two to a row */
 .cat-section { margin: 24px 0 14px; }
-@media (max-height: 640px) { .cat-section { margin-top: 18px; } }
+@media (max-height: 700px) { .cat-section { margin-top: 16px; } }
 .cat-title { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; color: var(--accent-ink); margin-bottom: 12px; }
 .cat-title::after { content: ''; flex: 1; height: 4px; min-width: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--accent-line), transparent); }
+@media (max-width: 359px) { .cat-title::after { display: none; } } /* a long title wraps there: no stub of a line between its two rows */
+/* the emoji badges: not buttons, so no edge underneath; a text-only glyph (Domino's tile) takes the badge ink */
 .cat-icon {
-  flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 13px;
-  font-size: 1.25rem; line-height: 1; background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent-line), 0 3px 0 var(--accent-line);
+  flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; color: var(--badge-ink);
+  font-size: 1.25rem; line-height: 1; background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent-line);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cat-icon { background: var(--accent-badge); } }
 :root[data-theme="dark"] .cat-icon { background: var(--accent-badge); }
@@ -1596,10 +1681,10 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   box-shadow: 0 4px 0 var(--accent-line), 0 14px 22px -18px var(--accent-glow);
   transition: transform 80ms ease-out, box-shadow 80ms ease-out;
 }
-.game-card-wrap > .game-card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-line); }
+.game-card-wrap > .game-card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-line); background-image: linear-gradient(165deg, var(--accent-line) 0%, var(--accent-soft) 74%); }
 .game-card .game-icon {
-  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; font-size: 1.8rem; line-height: 1;
-  background: var(--accent-badge); box-shadow: inset 0 0 0 2px var(--accent-line), 0 3px 0 var(--accent-line);
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; font-size: 1.8rem; line-height: 1; color: var(--badge-ink);
+  background: var(--accent-badge); box-shadow: inset 0 0 0 2px var(--accent-line);
 }
 .game-text { min-width: 0; width: 100%; }
 .game-card .game-name { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; line-height: 1.15; overflow-wrap: break-word; }
@@ -1617,11 +1702,11 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .setup-hero {
   display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 14px; border-radius: 24px;
   background-color: var(--card); background-image: linear-gradient(150deg, var(--accent-tint), var(--card) 82%); border: 1px solid var(--accent-line);
-  box-shadow: 0 4px 0 var(--accent-line), 0 16px 26px -20px var(--accent-glow);
+  box-shadow: 0 16px 26px -20px var(--accent-glow), var(--shadow);
 }
 .setup-icon {
-  flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; font-size: 2.4rem; line-height: 1;
-  background: var(--accent-badge); box-shadow: inset 0 0 0 2px var(--accent-line), 0 3px 0 var(--accent-line);
+  flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; font-size: 2.4rem; line-height: 1; color: var(--badge-ink);
+  background: var(--accent-badge); box-shadow: inset 0 0 0 2px var(--accent-line);
 }
 .setup-hero-text { min-width: 0; }
 .setup-hero .lead { margin: 0; color: var(--fg); }
@@ -1630,7 +1715,22 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-weight: 800; font-size: 0.82rem; line-height: 1.6;
 }
 details.rules-card { margin: 0 0 12px; padding: 0 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); }
-details.rules-card > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; list-style: none; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+details.rules-card > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; list-style: none; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; border-radius: 14px; }
+details.rules-card > summary:focus-visible { outline-offset: 0; }
+/* setup: "Kurallar" opens the rules sheet (the one behind a game's "?") */
+.rules-open {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; margin: 0 0 12px; padding: 8px 14px;
+  border-radius: 18px; background: var(--card); color: var(--fg); border: 1px solid var(--border); box-shadow: 0 3px 0 var(--btn-lip), var(--shadow);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; text-align: left; cursor: pointer; touch-action: manipulation;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+.rules-open:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-lip); background: var(--accent-soft); }
+.rules-open-label { flex: 1; }
+.rules-open-hint { font-family: var(--font-body); font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+.rules-open::after {
+  content: ''; flex: none; width: 9px; height: 9px; margin: 0 6px 0 2px;
+  border-right: 2.5px solid var(--accent-ink); border-bottom: 2.5px solid var(--accent-ink); transform: rotate(-45deg);
+}
 details.rules-card > summary::-webkit-details-marker { display: none; }
 details.rules-card > summary::after {
   content: ''; margin-left: auto; margin-right: 4px; width: 9px; height: 9px; flex: none;
@@ -1641,11 +1741,29 @@ details.rules-card[open] > summary { border-bottom: 1px dashed var(--border); ma
 details.rules-card .rules-body { padding-bottom: 4px; }
 .sum-icon { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); font-size: 1.05rem; }
 .setup-card { padding: 14px 14px 4px; }
-/* a 320-px phone: the cards reach further out, so a select keeps the room for its longest option */
-@media (max-width: 359px) { .setup-card { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; } }
+/* a 320-px phone: the cards reach out to the 8-px gutter (#app[data-screen]); the settings' card keeps an
+   8-px padding, so a select keeps the room for its longest option */
+@media (max-width: 359px) { .setup-card { padding-left: 8px; padding-right: 8px; } }
 .setup-card .section-title, .tour-card .section-title { color: var(--accent-ink); }
 .setup-card .record { margin: -4px 0 12px; }
-.setup-start { margin-top: 18px; }
+/* the record of this pair in this game: a chip, the scores bold and kept together; its reset in the danger colour */
+.record { padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--fg); }
+.record-text { flex: 1 1 12em; min-width: 0; }
+.record-text b { font-weight: 700; }
+.record-score { display: inline-block; margin: 0 2px; padding: 0 7px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--accent-line); white-space: nowrap; font-family: var(--font-display); font-weight: 800; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.record .btn-small { margin-left: auto; }
+
+/* "Başla" (and "Turnuvayı başlat") in a bar that stays at the bottom of the screen; at the end of the page
+   it rests below the last card, so it never covers a field */
+.action-bar {
+  position: sticky; bottom: 0; z-index: 5;
+  margin: 24px calc(-1 * var(--gutter)) 0; padding: 10px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.action-bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+#app:has(> .action-bar) { padding-bottom: 0; }
+body:has(.action-bar) { padding-bottom: 0; }
+:root:has(.action-bar) { scroll-padding-bottom: 96px; } /* a field reached with Tab scrolls clear of the bar */
 
 /* ---- two phones */
 .online-card .cat-title { font-size: 1.15rem; }
@@ -1659,28 +1777,94 @@ details.rules-card .rules-body { padding-bottom: 4px; }
 /* ---- tournament: each category's games under its own coloured title */
 .tour-card .col-title { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0 0 6px; color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
 .tour-card .cat-icon { width: 30px; height: 30px; border-radius: 10px; font-size: 1rem; }
+.tour-head { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.tour-head > .section-title { flex: 1 1 auto; margin: 0; }
+.tour-all { flex: none; display: flex; gap: 6px; margin-left: auto; } /* "Hepsi" and "Hiçbiri" flush right */
 .tour-group { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
-.tour-game { min-height: 40px; }
-.tour-game input { flex: none; width: 20px; height: 20px; margin: 0; }
+.tour-game { min-height: 40px; margin: 0 -4px; padding: 4px; border-radius: 10px; cursor: pointer; }
+.tour-game:active { background: var(--accent-soft); }
+.tour-game input { flex: none; width: 22px; height: 22px; margin: 0; cursor: pointer; }
+.tour-game { gap: 5px; }
+.tour-game .mini-icon { flex: none; width: 1.45em; height: 1.45em; margin-right: -1px; } /* a narrow disc: names on a 320 phone wrap no more than with a bare emoji */
+.tour-start { display: flex; align-items: center; gap: 12px; }
+.tour-start > .btn { flex: 1 1 auto; }
+.tour-count-note { flex: none; max-width: 6.5em; font-size: 0.85rem; font-weight: 600; line-height: 1.25; color: var(--muted); text-align: center; }
+.tour-count-note strong { display: block; font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-ink); }
 
 /* ---- the scores page and the end of a game */
 .records-pair .section-title { font-size: 1.25rem; color: var(--accent-ink); }
+/* head to head: a name, the score in a pill, a name (the display face's narrow spaces cannot run them together) */
+.records-pair .records-h2 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 4px; color: var(--fg); font-size: 1.15rem; }
+.rp-name { min-width: 0; overflow-wrap: anywhere; }
+.rp-name.right { text-align: right; }
+.rp-name.ahead { color: var(--accent-ink); }
+.rp-score { white-space: nowrap; padding: 3px 12px 1px; border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--accent-ink); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.records-sub { text-align: center; margin: 0 0 10px; }
 .records-row { padding: 6px 0; border-top: 1px dashed var(--border); }
 .records-row:first-child { border-top: 0; }
 /* a game's row in its category's colour */
 .records-row[data-group] { align-items: center; padding: 7px 10px; border: 0; border-radius: 12px; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-vivid); }
-.records-score { font-family: var(--font-display); font-weight: 800; }
+.records-score { font-family: var(--font-display); font-weight: 800; text-align: right; }
+.records-draws { display: block; font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.records-reset { display: flex; margin: 12px 0 0 auto; }
+.empty-card { text-align: center; padding: 26px 18px 20px; }
+.empty-emoji { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 10px; border-radius: 50%; font-size: 2.3rem; background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent-line); }
+.empty-card .lead { margin-bottom: 16px; }
+
+/* the end of a game: a result card (a surface, not a button: no edge underneath) under five party lights;
+   the winner large in the accent, the buttons below it */
 .result-banner {
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-  margin: 8px 0 14px; padding: 16px 14px; border-radius: 24px;
-  font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; line-height: 1.2;
-  color: var(--on-accent); background-color: var(--accent); background-image: linear-gradient(150deg, var(--accent), var(--accent-deeper));
-  box-shadow: 0 5px 0 var(--accent-deep), 0 18px 30px -18px var(--accent-glow);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  margin: 8px 0 14px; padding: 16px 16px 16px; border-radius: 24px;
+  font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; line-height: 1.2; color: var(--fg);
+  background-color: var(--card);
+  background-image:
+    radial-gradient(circle at 14% 24%, var(--c-kelime-vivid) 0 3px, transparent 4px),
+    radial-gradient(circle at 86% 20%, var(--c-tanisma-vivid) 0 3px, transparent 4px),
+    radial-gradient(circle at 7% 70%, var(--c-masa-vivid) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 93% 64%, var(--c-kart-vivid) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 72% 9%, var(--c-zeka-vivid) 0 2px, transparent 3px),
+    radial-gradient(circle at 27% 8%, var(--c-fav-vivid) 0 2px, transparent 3px),
+    linear-gradient(180deg, var(--accent-soft), var(--card) 80%);
+  border: 1px solid var(--accent-line);
+  box-shadow: 0 18px 32px -24px var(--accent-glow), var(--shadow);
 }
-.result-banner .result-text { text-wrap: balance; } /* "… kazandı: 3–0" never leaves the score alone on a line */
-.result-emoji { font-size: 2.2rem; line-height: 1.1; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.25)); }
-.result-banner .muted { color: inherit; opacity: 0.95; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.emoji-btn { box-shadow: 0 2px 0 var(--btn-lip); }
+.result-emoji {
+  display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 2px; border-radius: 50%;
+  font-size: 2.1rem; line-height: 1; background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent-line);
+  animation: result-pop 450ms ease-out both;
+}
+@keyframes result-pop { from { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } to { transform: none; } }
+.result-text { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; } /* "… kazandı: 3–0" never leaves the score alone on a line */
+.result-name { font-size: 1.9rem; line-height: 1.1; color: var(--accent-ink); }
+.result-pre, .result-pts { font-size: 1rem; color: var(--muted); }
+.result-pre { display: inline-block; margin-bottom: 2px; } /* "Ayşe pes etti:" stays together, on its own line when the names are long */
+.result-score { white-space: nowrap; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+/* a tournament's tally: how far it is (dots) and the score so far in a pill */
+.result-tally { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin-top: 4px; font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.tally-dots { display: inline-flex; gap: 4px; }
+.tally-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-line); }
+.tally-dots i.on { background: var(--accent-ink); }
+.tally-step { color: var(--accent-ink); font-weight: 800; }
+.tally-score { white-space: nowrap; padding: 1px 9px; border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--fg); font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tour-sub { text-align: center; margin: -4px 0 12px; }
+.tour-results .records-score { color: var(--accent-ink); }
+/* the buttons: one row, two equal halves, whatever the first one says */
+.end-actions { flex-wrap: nowrap; }
+.end-actions > * { flex: 1 1 0; min-width: 0; }
+.end-actions > span.muted { align-self: center; text-align: center; }
+.emoji-btn { box-shadow: 0 2px 0 var(--btn-lip); touch-action: manipulation; }
+.emoji-btn:active { background: var(--accent-tint); box-shadow: none; transform: translateY(2px); }
+.fav-btn:active { background: var(--accent-soft); }
+.ap-chip:active { background: var(--accent-soft); }
+.footer .linkish:active, .footer a:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--btn-lip); background: var(--accent-soft); }
+.badge.fail { background: var(--danger); color: var(--danger-fg); } /* a failed connection check */
+/* a game's emoji inside a line of text: a small light disc, so black emoji show on the dark theme's cards */
+.mini-icon {
+  display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: 1px; border-radius: 50%; vertical-align: middle;
+  font-size: 0.92em; line-height: 1; font-weight: 400; color: var(--badge-ink); background: var(--accent-badge); box-shadow: inset 0 0 0 1px var(--accent-line);
+}
 
 /* a mouse: tiles and big buttons lift a little under the pointer */
 @media (hover: hover) {
@@ -1690,5 +1874,9 @@ details.rules-card .rules-body { padding-bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .game-card-wrap > .game-card:hover, .mode-card:hover { transform: none; }
-  .btn, .input, .select, .game-card-wrap > .game-card, .mode-card, details.rules-card > summary::after, .field-toggle input[type="checkbox"], .field-toggle input[type="checkbox"]::before { transition: none; }
+  .btn, .input, .select, .game-card-wrap > .game-card, .mode-card, details.rules-card > summary::after, .field-toggle input[type="checkbox"], .field-toggle input[type="checkbox"]::before,
+  details.rules > summary::before, .rules-open, .score-cell, .score-avatar { transition: none; }
+  .result-emoji { animation: none; }
+  .toast, .toast.top { transition: opacity 150ms; transform: translateX(-50%); } /* fades in place, no slide */
+  .game-card-wrap > .game-card:active, .mode-card:active, .rules-open:active, .emoji-btn:active, .hero .theme-pick:active, .footer .linkish:active, .footer a:active { transform: none; }
 }

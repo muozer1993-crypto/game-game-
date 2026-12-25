@@ -7,7 +7,7 @@ import { createRng, shuffle, freshFirst } from '../js/lib/rng.js';
 export const meta = {
   group: 'tanisma',
   name: 'Genel Kültür Düellosu',
-  icon: '🧠',
+  icon: '🎓',
   description: 'Aynı sorulara ikiniz de cevap verin; doğru sayısı, eşitlikte hız kazandırır.',
   rules: [
     'İkinize de aynı sorular gelir (varsayılan 10, 4 seçenekli). Her soru için süre vardır; süre dolarsa yanlış sayılır.',

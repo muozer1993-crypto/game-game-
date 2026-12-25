@@ -9,7 +9,7 @@ import { nameSuffix } from '../js/lib/tr.js';
 export const meta = {
   group: 'kart',
   name: 'Domino',
-  icon: '🁣',
+  icon: '🂓',
   description: 'Yedişer taş, uçlardan birine uyanı ekle; oynayamazsan çek. Elini bitiren rakibin puanını alır.',
   rules: [
     'Yedişer taş alınır, kalanlar kapalı durur. Başlayan istediği taşı koyar; sonra sıra ile dizinin iki ucundan birine, o uçtaki sayıya uyan bir taş eklenir. İki uca da uyuyorsa yönü seçersin.',

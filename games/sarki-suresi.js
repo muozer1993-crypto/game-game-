@@ -20,7 +20,7 @@ export const RESERVE = 6; // extra songs drawn for hard mode, swapped in when a 
 export const meta = {
   group: 'tanisma',
   name: 'Şarkı Süresi',
-  icon: '🎵',
+  icon: '⏱️',
   description: 'Bir şarkı gelir: kaç dakika sürüyor? Gerçek süreye yakın tahmin eden turu alır.',
   rules: [
     'Bir şarkı gelir. İkiniz de şarkının kaç dakika sürdüğünü tahmin edersiniz (ör. 4:32). Gerçek süreye daha yakın olan turu alır; eşitlikte kimse puan almaz.',
