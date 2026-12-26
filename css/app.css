@@ -1909,16 +1909,17 @@ body:has(.action-bar) { padding-bottom: 0; }
 .game-box :is(.yz-face.selected, .hs-op.sel):focus-visible { outline-color: var(--primary); box-shadow: 0 0 0 3px var(--fg); }
 /* Dört Bağlantı: the board is painted in the category colour, the ring on it is the text colour on it */
 .game-box .c4-cell:focus-visible { outline-color: var(--on-accent); }
-/* red / blue (and red / yellow) games: whose turn it is is filled in that player's own colour, not the
-   category's (the first score cell is player 1, red in all of them) */
-:root:has(.hx-board, .nm-board, .dab-board, .xox-board, .ld-board) .score-cell.active:first-child { --accent: var(--p-red-text); --accent-deep: color-mix(in srgb, var(--p-red-text) 70%, #000); }
-:root:has(.hx-board, .nm-board, .dab-board, .xox-board) .score-cell.active:last-child { --accent: var(--p-blue-text); --accent-deep: color-mix(in srgb, var(--p-blue-text) 70%, #000); }
-:root:has(.ld-board) .score-cell.active:last-child { --accent: var(--p-yellow-text); --accent-deep: color-mix(in srgb, var(--p-yellow-text) 70%, #000); }
+/* red / blue (and red / yellow) games: whose turn it is is lit in that player's own colour, not the
+   category's (the first score cell is player 1, red in all of them): the initial filled, the chip tinted
+   (the tint and its edge are set here too: the page's own are mixed from the category colour) */
+:root:has(.hx-board, .nm-board, .dab-board, .xox-board, .ld-board) .score-cell.active:first-child { --accent: var(--p-red-text); --accent-tint: color-mix(in srgb, var(--p-red-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-red-text) 45%, var(--card)); }
+:root:has(.hx-board, .nm-board, .dab-board, .xox-board) .score-cell.active:last-child { --accent: var(--p-blue-text); --accent-tint: color-mix(in srgb, var(--p-blue-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-blue-text) 45%, var(--card)); }
+:root:has(.ld-board) .score-cell.active:last-child { --accent: var(--p-yellow-text); --accent-tint: color-mix(in srgb, var(--p-yellow-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-yellow-text) 45%, var(--card)); }
 .mem-card.matched.p1 { border-color: var(--p-blue-text); } /* Hafıza: not the purple of the card backs */
-/* Mangala: while the beans are sown nobody is "on turn" yet (the heading names the mover) */
-:root:has(.mg-board.animating) .score-cell.active { background: var(--card); color: var(--fg); border-color: var(--accent-line); box-shadow: 0 3px 0 var(--btn-lip); }
-:root:has(.mg-board.animating) .score-cell.active .score-name { color: var(--fg); }
-:root:has(.mg-board.animating) .score-cell.active .score-name .muted { color: var(--muted); }
+/* Mangala: while the beans are sown nobody is "on turn" yet (the heading names the mover): both chips plain */
+:root:has(.mg-board.animating) .score-cell.active { background: var(--card); border-color: var(--border); }
+:root:has(.mg-board.animating) .score-cell.active .score-avatar { background: var(--secondary); color: var(--secondary-fg); }
+:root:has(.mg-board.animating) .score-cell.active .score-name { color: var(--muted); font-weight: 600; }
 /* card backs: a colour no suit uses (the orange of the card games was close to the red suits) */
 .pcard.back { background: #2f62e8; color: #ffffff; }
 :root[data-theme="dark"] .pcard.back { background: #5b8cff; color: #0d1117; }
