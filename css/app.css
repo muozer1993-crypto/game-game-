@@ -1910,11 +1910,12 @@ body:has(.action-bar) { padding-bottom: 0; }
 /* Dört Bağlantı: the board is painted in the category colour, the ring on it is the text colour on it */
 .game-box .c4-cell:focus-visible { outline-color: var(--on-accent); }
 /* red / blue (and red / yellow) games: whose turn it is is lit in that player's own colour, not the
-   category's (the first score cell is player 1, red in all of them): the initial filled, the chip tinted
+   category's (the first score cell is player 1, red in all of them; Dört Bağlantı and Kızma Birader
+   are red / yellow, Hafıza and Bilanço red / blue like the rest): the initial filled, the chip tinted
    (the tint and its edge are set here too: the page's own are mixed from the category colour) */
-:root:has(.hx-board, .nm-board, .dab-board, .xox-board, .ld-board) .score-cell.active:first-child { --accent: var(--p-red-text); --accent-tint: color-mix(in srgb, var(--p-red-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-red-text) 45%, var(--card)); }
-:root:has(.hx-board, .nm-board, .dab-board, .xox-board) .score-cell.active:last-child { --accent: var(--p-blue-text); --accent-tint: color-mix(in srgb, var(--p-blue-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-blue-text) 45%, var(--card)); }
-:root:has(.ld-board) .score-cell.active:last-child { --accent: var(--p-yellow-text); --accent-tint: color-mix(in srgb, var(--p-yellow-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-yellow-text) 45%, var(--card)); }
+:root:has(.hx-board, .nm-board, .dab-board, .xox-board, .ld-board, .c4-board, .mem-board, .bl-board) .score-cell.active:first-child { --accent: var(--p-red-text); --accent-tint: color-mix(in srgb, var(--p-red-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-red-text) 45%, var(--card)); }
+:root:has(.hx-board, .nm-board, .dab-board, .xox-board, .mem-board, .bl-board) .score-cell.active:last-child { --accent: var(--p-blue-text); --accent-tint: color-mix(in srgb, var(--p-blue-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-blue-text) 45%, var(--card)); }
+:root:has(.ld-board, .c4-board) .score-cell.active:last-child { --accent: var(--p-yellow-text); --accent-tint: color-mix(in srgb, var(--p-yellow-text) 22%, var(--card)); --accent-line: color-mix(in srgb, var(--p-yellow-text) 45%, var(--card)); }
 .mem-card.matched.p1 { border-color: var(--p-blue-text); } /* Hafıza: not the purple of the card backs */
 /* Mangala: while the beans are sown nobody is "on turn" yet (the heading names the mover): both chips plain */
 :root:has(.mg-board.animating) .score-cell.active { background: var(--card); border-color: var(--border); }
