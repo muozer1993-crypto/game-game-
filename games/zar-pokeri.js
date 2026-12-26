@@ -11,7 +11,7 @@ export const meta = {
   icon: '🎰',
   description: 'Beş zar, üç atış, 15 kategori; tutacağın zarı seç, en iyi haneyi doldur.',
   rules: [
-    'Sırası gelen beş zar atar; istediği zarları tutup iki kez daha atabilir. Sonra sonucu boş bir haneye yazar (uymayan haneye 0 yazmak zorunda kalabilirsin).',
+    'Sırası gelen beş zar atar; istediği zarları tutup iki kez daha atabilir. Sonra sonucu boş bir haneye yazar (uymayan haneye 0 yazmak zorunda kalabilir).',
     'Üst bölüm: Birler–Altılar (o yüzlerin toplamı); toplam 63 ve üstüyse 50 bonus. Alt bölüm: Çift (en büyük çiftin toplamı), İki çift, Üçlü, Dörtlü, Küçük kent 1-2-3-4-5 (15), Büyük kent 2-3-4-5-6 (20), Full (üçlü + çift, zarların toplamı), Şans (toplam), Beşli (50).',
     '15 el sonunda toplamı yüksek olan kazanır. İki telefonda rakibinin atışlarını canlı izlersin.',
   ].join('\n'),

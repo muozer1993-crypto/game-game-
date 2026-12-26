@@ -71,3 +71,17 @@ test('veri: Beni Tanı soruları benzersiz; seçmeli soruların farklı şıklar
     }
   }
 });
+
+test('veri: sözlük parça parça kurulur ve aynı kelimeleri tutar (boş satır, # yorum, \\r atlanır)', async () => {
+  const { wordSetFromText } = await import('../js/lib/words.js');
+  const small = await wordSetFromText('# yorum\nelma\r\n\n armut \nelma\nçilek\n#x\nkiraz', 2);
+  assert.deepEqual([...small], ['elma', 'armut', 'çilek', 'kiraz']);
+  if (typeof process === 'undefined' || !process.versions || !process.versions.node) return; // browser: the real list is not read here
+  const fs = await import('node:fs');
+  const text = fs.readFileSync(new URL('../data/words-tr.txt', import.meta.url), 'utf8');
+  const naive = new Set(text.split('\n').map((l) => l.trim()).filter((w) => w && w[0] !== '#'));
+  const chunked = await wordSetFromText(text);
+  assert.ok(naive.size > 100000);
+  assert.equal(chunked.size, naive.size);
+  for (const w of naive) if (!chunked.has(w)) { assert.fail(`missing ${w}`); break; }
+});

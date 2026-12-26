@@ -12,6 +12,7 @@ import { nextButton } from '../js/ui/next.js';
 import { createTimer, activeSince } from '../js/ui/timer.js';
 import { createClipPlayer, clipReady } from '../js/ui/clip.js';
 import { renderStartPick } from '../js/ui/start-pick.js';
+import { tastePanel } from '../js/ui/taste-panel.js';
 import { learn, markPlayed } from '../js/lib/taste.js';
 import { pickSongs, mixPool, topUp, pickGroups, songOptions, normKey, answerMatches, artistMatches, titleMatches, sourceSettings, sourcesFrom, needsPick, silentArtists, noSharedPick, OWN_DEPTHS, unpackOwn, withExtra } from '../js/lib/songs.js';
 
@@ -33,7 +34,7 @@ export const meta = {
     'Puanlar düğmeye basıldığı andaki dinlenen süreye göre katlanır: hiç dinlemeden 2 katı, klibin tamamı 1 katı (arası orantılı). Tekrar dinlemek de süreye sayılır.',
     'Şarkı adında "Şıkları göster" dersen dört ad arasından seçersin; şarkı puanı yarıya iner (grup puanı değişmez). Küçük yazım hataları, fazla kelimeler ve ş/s, ı/i farkları sorun olmaz.',
     'Her şarkının süre sınırı vardır (ayarlardan) ve yalnız dinleme ekranındayken işler; biri tahmin ederken durur. Süre dolunca cevap vermeyen o şarkıdan puan alamaz. Oyun sonunda toplam puanı çok olan kazanır.',
-    'Bizi tanıyan karışım (varsayılan): oyun ilk seferde her oyuncuya sevdiği bir sanatçıyı sorar. Sonra her şarkıda kimin grubu ve şarkıyı bildiğini bu telefonda hatırlar; sonraki oyunlarda şarkılar, ikinizin bildiği sanatçıların ve onlara benzeyenlerin Deezer radyosundan gelir: her seferinde yeni şarkılar, yakında çalınanlar tekrar gelmez, bilmediğiniz sanatçılar seyrekleşir.',
+    'Bizi tanıyan karışım (varsayılan): oyun ilk seferde her oyuncuya sevdiği bir sanatçıyı sorar. Sonra her şarkıda kimin grubu ve şarkıyı bildiğini bu telefonda hatırlar; sonraki oyunlarda şarkılar, ikinizin bildiği sanatçıların ve onlara benzeyenlerin Deezer radyosundan gelir: her seferinde yeni şarkılar, son çalınanlar tekrar gelmez, bilmediğiniz sanatçılar seyrekleşir.',
     'Öbür kaynaklar da açılabilir, işaretlenenler eşit pay alır (Mustafa\'nın listesi, Türkçe bilinenler, oyun başında seçilen sanatçılar; seçerken listede olmayan bir sanatçıyı Deezer\'dan ekleyebilirsin, onun en bilinen şarkıları gelir). Sesi olmayan şarkı çıkmaz; ses yine de açılmazsa "Ses yok: şarkıyı değiştir" ile yedek şarkıya geçilir.',
   ].join('\n'),
   data: ['songs'],
@@ -572,4 +573,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   return stopTimer;
 }
 
-export default { id: 'sarkiyi-bil', meta, setup, applyMove, render, getTurn, getResult };
+/** The setup screen: what the game learned about the two players ("Oyun sizi ne kadar tanıyor?"). */
+export const setupExtra = (container) => tastePanel(container);
+
+export default { id: 'sarkiyi-bil', meta, setup, applyMove, render, getTurn, getResult, setupExtra };

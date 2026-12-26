@@ -300,18 +300,18 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     : el('div', { class: 'status-line' }, el('strong', {}, 'İlk kelime serbest'));
 
   draw(container,
-    // one line of the bold size either way: the keyboard below stays put when the turn passes
-    el('div', { class: 'status-line one' }, mine ? el('strong', {}, `Sıra sende, ${players[viewer]}!`) : el('span', { class: 'muted' }, `${players[state.turn]} düşünüyor…`)),
+    // one line of the bold size either way: the keyboard below stays put when the turn passes. "Pes"
+    // sits in it, above the keyboard (below it, it fell off a short screen), hidden but kept while
+    // waiting so the line never changes height
+    el('div', { class: 'status-line one sh-turn' },
+      mine ? el('strong', {}, `Sıra sende, ${players[viewer]}!`) : el('span', { class: 'muted' }, `${players[state.turn]} düşünüyor…`),
+      el('button', { type: 'button', class: 'btn btn-secondary btn-small', style: { visibility: mine ? '' : 'hidden' }, 'aria-hidden': mine ? null : 'true', disabled: !mine, onClick: () => { if (mine && confirm('Pes ediyor musun? Bu turu kaybedersin.')) sendMove({ type: 'giveup', at: Date.now() }); } }, 'Pes')),
     timerBox,
     chainView(state, { fixed: true }),
     requiredText,
     typedView,
     kbBox,
     warnNote, // below the keyboard: showing it must not move ↵ away from the finger
-    // hidden, not removed, while waiting: the page keeps its length (a page scrolled to the end does not move)
-    el('div', { class: 'row', style: { marginTop: '10px', visibility: mine ? '' : 'hidden' }, 'aria-hidden': mine ? null : 'true' },
-      el('button', { type: 'button', class: 'btn btn-secondary btn-small', disabled: !mine, onClick: () => { if (mine && confirm('Pes ediyor musun? Bu turu kaybedersin.')) sendMove({ type: 'giveup', at: Date.now() }); } }, 'Pes'),
-    ),
   );
   if (mine) keysIntoView(kbBox); // the chain grows above the keyboard: keep its last row (↵) on screen
 

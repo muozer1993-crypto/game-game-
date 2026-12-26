@@ -12,6 +12,10 @@ import { nameSuffix } from './tr.js';
 
 export const normKey = (s) => String(s || '').toLocaleLowerCase('en-US').replace(/\s+/g, ' ').trim();
 
+/** A player's name as a storage key: Turkish and English capitals give the same player ('ALİ', 'ALI'
+ *  and 'Ali' are all 'ali'; 'IŞIK' and 'Işık' too). Names were keyed with normKey before v141. */
+export const playerKey = (s) => normKey(String(s || '').replace(/[İI]/g, 'i')).replace(/\u0307/g, '').replace(/ı/g, 'i');
+
 /** Can a clip be played for this song? */
 export const hasAudio = (t) => !!(t && (t.p || (t.dz && !t.np)));
 

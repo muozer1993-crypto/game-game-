@@ -4,6 +4,7 @@
 // under the finger. The guest's phone says "ready" instead, and the host's button shows it.
 import { el } from './dom.js';
 import { nameSuffix } from '../lib/tr.js';
+import { announce } from './a11y.js';
 
 const readyTag = (name) => el('span', { class: 'next-ready-tag' }, ` · ${name} hazır`);
 
@@ -49,9 +50,14 @@ export function nextButton(ctx, sendMove, label, opts = {}) {
     onClick: () => {
       // updated in place: redrawing the game would reset whatever else is on this screen
       if (!ctx.requestNext || !ctx.requestNext({ render: false })) return;
+      const focused = typeof document !== 'undefined' && document.activeElement === button;
       button.disabled = true;
       button.textContent = 'Hazır olduğun iletildi ✓';
       note.textContent = `${players[0]} "${label}" diyecek…`;
+      // the disabled button drops the focus: the note under it takes it (and is read), and the
+      // confirmation is said; the next screen puts the focus on its turn line (js/ui/a11y.js)
+      if (focused && note.isConnected) { note.setAttribute('tabindex', '-1'); note.style.outline = 'none'; note.focus({ preventScroll: true }); }
+      announce('Hazır olduğun iletildi.', players);
     },
   }, asked ? 'Hazır olduğun iletildi ✓' : 'Hazırım');
   return el('div', { class: 'next-ask', style }, button, note);

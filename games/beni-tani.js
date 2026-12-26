@@ -414,7 +414,7 @@ export function setupExtra(container, storage) {
   draw(container, el('section', { class: 'section card' },
     title,
     listBox,
-    el('div', { class: 'field', style: { marginTop: '12px' } }, el('label', { for: 'custom-q-text' }, 'Yeni soru (sen diliyle yaz)'), text),
+    el('div', { class: 'field', style: { marginTop: '12px' } }, el('label', { for: 'custom-q-text' }, 'Yeni soru (sen diliyle yazın)'), text),
     el('div', { class: 'field' }, el('label', { for: 'custom-q-type' }, 'Soru türü'), typeSel),
     optBox,
     el('button', { type: 'button', class: 'btn btn-secondary btn-block', style: { marginTop: '8px' }, onClick: add }, '+ Soruyu ekle'),

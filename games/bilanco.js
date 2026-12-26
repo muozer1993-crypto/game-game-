@@ -490,15 +490,16 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   board.append(center);
   placeTokens(state.pos);
 
-  // two fixed lines per player (a long name is cut, jail is a mark on the first line): going to or
-  // leaving jail, or a richer player, never makes the row taller and moves the board below
+  // two fixed lines per player (a long name is cut, jail is a mark on the second line, where it never
+  // takes room from the name): going to or leaving jail, or a richer player, never makes the row
+  // taller and moves the board below
   const money = el('div', { class: 'bl-money' }, [0, 1].map((q) => el('div', { class: `bl-player ${state.turn === q && state.phase !== 'over' ? 'active' : ''}` },
     el('div', { class: 'bl-pl-top' },
       keyDot(TOKEN[q]),
       el('strong', { class: 'bl-pl-name' }, players[q]),
-      el('span', { class: 'bl-pl-cash' }, `₺${state.cash[q]}`),
-      state.jail[q] != null ? el('span', { class: 'bl-pl-jail', title: 'kodeste', 'aria-label': 'kodeste' }, '🔒') : null),
-    el('div', { class: 'muted bl-pl-sub' }, `varlık ₺${netWorth(state, q)}`))));
+      el('span', { class: 'bl-pl-cash' }, `₺${state.cash[q]}`)),
+    el('div', { class: 'muted bl-pl-sub' }, `varlık ₺${netWorth(state, q)}`,
+      state.jail[q] != null ? el('span', { class: 'bl-pl-jail', title: 'kodeste', 'aria-label': 'kodeste' }, ' 🔒') : null))));
 
   let status;
   if (state.phase === 'over') {
@@ -546,7 +547,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
         el('span', { class: 'bl-pname' }, `${s2.name}${state.houses[i] ? ` ${'⌂'.repeat(state.houses[i])}` : ''}`),
         el('span', { class: 'muted' }, `kira ₺${rentOf(state, i)}${g && !full ? ' · çifti tamamla' : ''}`),
         canManage && q === p && g && full ? el('span', { class: 'bl-btns' },
-          state.houses[i] ? el('button', { type: 'button', class: 'btn btn-small', 'aria-label': `${s2.name} ev sat`, onClick: () => sendMove({ type: 'sellHouse', pos: i }) }, '−') : null,
+          state.houses[i] ? el('button', { type: 'button', class: 'btn btn-small', 'aria-label': `${s2.name}: ev sat`, onClick: () => sendMove({ type: 'sellHouse', pos: i }) }, '−') : null,
           state.houses[i] < MAX_HOUSES ? el('button', { type: 'button', class: 'btn btn-small btn-secondary', disabled: !canBuild(state, q, i), onClick: () => sendMove({ type: 'build', pos: i }) }, `+ev ₺${g.house}`) : null,
         ) : null);
     }));

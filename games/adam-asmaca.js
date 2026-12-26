@@ -246,10 +246,32 @@ export function gallows(wrong, lives) {
   return g;
 }
 
-function wordRow(letters, { cursor = false } = {}) {
-  const slots = letters.map((ch) => el('span', { class: `hm-slot ${ch ? 'filled' : ''}` }, ch ? upperTR(ch) : ''));
-  if (cursor) slots.push(el('span', { class: 'hm-slot cursor' }));
-  return el('div', { class: `hm-word ${slots.length > 10 ? 'long' : ''}` }, slots); // long words stay on one line
+/** The word row in words for screen readers: "K _ _ İ, 4 harf". */
+export function wordLabel(letters) {
+  return `${letters.map((ch) => (ch ? upperTR(ch) : '_')).join(' ')}, ${letters.length} harf`;
+}
+
+/** A scored guess in words: "E: var" / "E: yok, 4 can kaldı" (null when the last draw already had it). */
+export function guessNews(state, before) {
+  const now = { id: state.id, round: state.round, tried: state.tried.length, words: state.wrongWords.length };
+  const same = before && before.id === now.id && before.round === now.round;
+  const left = Math.max(0, state.lives - state.wrong);
+  let text = null;
+  if (same && now.tried === before.tried + 1 && now.words === before.words) {
+    const ch = state.tried[state.tried.length - 1];
+    text = state.revealed.includes(ch) || (state.word && [...state.word].includes(ch)) ? `${upperTR(ch)}: var` : `${upperTR(ch)}: yok, ${left} can kaldı`;
+  } else if (same && now.words === before.words + 1 && now.tried === before.tried) {
+    text = `${upperTR(state.wrongWords[state.wrongWords.length - 1])}: yanlış, ${left} can kaldı`;
+  }
+  return { mark: now, text };
+}
+let lastGuess = null; // the guesses as last drawn on this device (see guessNews)
+
+function wordRow(letters, { cursor = false, label = null } = {}) {
+  const hide = label ? 'true' : null; // the row's name says it all: the slots are not read one by one
+  const slots = letters.map((ch) => el('span', { class: `hm-slot ${ch ? 'filled' : ''}`, 'aria-hidden': hide }, ch ? upperTR(ch) : ''));
+  if (cursor) slots.push(el('span', { class: 'hm-slot cursor', 'aria-hidden': hide }));
+  return el('div', { class: `hm-word ${slots.length > 10 ? 'long' : ''}`, role: label ? 'group' : null, 'aria-label': label }, slots); // long words stay on one line
 }
 
 export function render(state, viewer, container, sendMove, ctx = {}) {
@@ -359,7 +381,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const typedBox = el('div');
   const drawTyped = () => {
     if (wordMode) drafts.set(typedKey, typed);
-    draw(typedBox, wordMode ? wordRow([...typed].concat(new Array(Math.max(0, state.length - typed.length)).fill(null))) : null);
+    const letters = [...typed].concat(new Array(Math.max(0, state.length - typed.length)).fill(null));
+    draw(typedBox, wordMode ? wordRow(letters, { label: `Yazdığın kelime: ${wordLabel(letters)}` }) : null);
   };
   drawTyped();
 
@@ -432,7 +455,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     head,
     gallows(state.wrong, state.lives),
     el('div', { class: 'hint hm-lives' }, `Kalan can: ${livesLeft} / ${state.lives}`),
-    wordRow(shown),
+    wordRow(shown, { label: `Kelime: ${wordLabel(shown)}` }),
     missesLine,
     !mine && !result && state.secret ? el('p', { class: 'hint' }, `Tuttuğun kelime: ${upperTR(state.secret)}`) : null,
     state.unlisted && !result
@@ -455,6 +478,16 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   // once per word (a guess redraws the screen: the page stays where the player scrolled it), and again
   // when a long wrong word wraps the "Yanlış:" line: the page follows it, the keys stay under the finger
   if (modeRow && !pending) keysIntoViewOnce(modeRow, container, `${state.id}:${state.round}:${viewer}:${missesLine.offsetHeight}`);
+  // screen readers hear what the guess found: session.js says the turn line after this draw, so the
+  // news goes out just after it, with that line
+  const news = guessNews(state, lastGuess);
+  lastGuess = news.mark;
+  if (news.text) {
+    queueMicrotask(() => {
+      const line = typeof container.querySelector === 'function' ? container.querySelector('.status-line') : null;
+      announce(line ? `${news.text}. ${line.textContent}` : news.text, players);
+    });
+  }
   return () => cleanups.forEach((fn) => fn());
 }
 

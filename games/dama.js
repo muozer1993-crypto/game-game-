@@ -3,6 +3,7 @@
 // and the sequence that captures the most pieces must be chosen.
 import { el, render as draw } from '../js/ui/dom.js';
 import { discCanvas, keyDot, fillCanvas } from '../js/ui/paint.js';
+import { focusMark, restoreFocus } from '../js/ui/a11y.js';
 
 export const meta = {
   group: 'masa',
@@ -236,14 +237,16 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       }, fillCanvas(dark ? '#b58863' : '#f0d9b5', 'dama-bg'),
       piece ? el('span', { class: `dama-piece p${piece.p} ${piece.k ? 'king' : ''}` }, discCanvas(DAMA_COLOUR[piece.p], { mark: piece.k ? '♛' : '', size: 80 })) : null));
     }
+    const mark = focusMark(boardBox); // a piece picked with the keyboard keeps the focus
     draw(boardBox, cells);
+    restoreFocus(boardBox, mark);
   };
   drawBoard();
 
   const a = countPieces(state.cells, 0);
   const b = countPieces(state.cells, 1);
   let status;
-  if (state.over) status = state.winner == null ? (state.drawReason === 'quiet' ? `Berabere: ${QUIET_DRAW / 2} hamledir yalnız damalar oynuyor, alma yok.` : 'Berabere: birer dama kaldı.') : `${players[state.winner]} kazandı!`;
+  if (state.over) status = state.winner == null ? (state.drawReason === 'quiet' ? `Berabere: ${QUIET_DRAW / 2}'er hamledir yalnız damalar oynuyor, alma yok.` : 'Berabere: birer dama kaldı.') : `${players[state.winner]} kazandı!`;
   else if (mine) status = moves.some((m) => m.captured.length) ? `Sıra sende, ${players[viewer]}: alma zorunlu!` : `Sıra sende, ${players[viewer]}: taşı seç`;
   else status = `${players[state.turn]} düşünüyor…`;
   draw(container,

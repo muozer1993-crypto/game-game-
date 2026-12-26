@@ -8,7 +8,7 @@ export const meta = {
   group: 'masa',
   name: 'Dokuz Taş',
   icon: '🔘',
-  description: 'Dokuzar taşı sırayla koy, sonra sür; üç taşı aynı çizgiye getiren rakibin bir taşını alır.',
+  description: 'Dokuzar taşı sırayla koy, sonra sür; üç taşı aynı çizgiye getiren, rakibin bir taşını alır.',
   rules: [
     'Önce sırayla dokuzar taş boş noktalara konur; sonra taşlar çizgi boyunca komşu boş noktaya sürülür.',
     'Üç taşını aynı çizgiye getirince (üçlü) rakibin bir taşını alırsın; üçlüdeki taşlar, rakibin başka taşı varsa alınamaz.',

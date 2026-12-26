@@ -1,6 +1,7 @@
 // Hafıza — memory pairs. Flip two cards; a match scores and keeps the turn.
 import { el, render as draw } from '../js/ui/dom.js';
 import { createRng, shuffle } from '../js/lib/rng.js';
+import { announce } from '../js/ui/a11y.js';
 
 export const meta = {
   group: 'zeka',
@@ -81,6 +82,27 @@ export function getResult(state) {
   return { winner: a > b ? 0 : 1 };
 }
 
+/**
+ * What the last flip did, in words for screen readers (null when there is nothing new to say):
+ * `before` is the board's mark from the previous draw, so a redraw of the same board says nothing.
+ */
+export function flipNews(state, before) {
+  const deck = state.cards.map((c) => c.sym).join('');
+  const found = state.cards.map((c) => (c.matched === null ? '-' : c.matched)).join('');
+  const mark = `${deck}|${found}|${state.open.join(',')}`;
+  if (!before || before === mark) return { mark, text: null };
+  const card = (i) => `${i + 1}. kart: ${state.cards[i].sym}`;
+  const [oldDeck, oldFound] = before.split('|');
+  if (state.open.length === 1) return { mark, text: card(state.open[0]) };
+  if (state.open.length === 2) return { mark, text: `${card(state.open[1])}. Eşleşmedi, ${card(state.open[0])}`, alone: true };
+  if (oldDeck === deck && oldFound) {
+    const pair = state.cards.map((c, i) => i).filter((i) => oldFound[i] === '-' && found[i] !== '-');
+    if (pair.length === 2) return { mark, text: `${pair[1] + 1}. kart: ${state.cards[pair[1]].sym}. Eşleşti! ${pair[0] + 1}. ve ${pair[1] + 1}. kart` };
+  }
+  return { mark, text: null };
+}
+let lastMark = null; // the board as last drawn on this device (see flipNews)
+
 export function render(state, viewer, container, sendMove, ctx = {}) {
   const players = ctx.players || ['Oyuncu 1', 'Oyuncu 2'];
   const mine = !state.over && viewer === state.turn;
@@ -96,7 +118,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
         type: 'button',
         class: `mem-card ${faceUp ? 'up' : ''} ${c.matched !== null ? `matched p${c.matched}` : ''}`,
         disabled: !mine || faceUp || waitingHide,
-        'aria-label': faceUp ? c.sym : `Kapalı kart ${i + 1}`,
+        'aria-label': faceUp ? `${i + 1}. kart, ${c.sym}${c.matched !== null ? `, ${players[c.matched]} buldu` : ''}` : `Kapalı kart ${i + 1}`,
         onClick: () => sendMove({ type: 'flip', card: i }),
       }, faceUp ? c.sym : '');
     }));
@@ -106,9 +128,19 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   else status = mine ? `Sıra sende, ${players[viewer]}: ${state.open.length ? 'ikinci kartı aç' : 'bir kart aç'}` : `${players[state.turn]} oynuyor…`;
   draw(container,
     el('div', { class: 'status-line two' }, el('strong', {}, status)),
-    el('div', { class: 'c4-legend' }, el('span', {}, `${players[0]}: ${state.scores[0]}`), el('span', {}, `${players[1]}: ${state.scores[1]}`)),
+    el('div', { class: 'c4-legend' }, [0, 1].map((p) => el('span', {}, el('span', { class: `mem-key p${p}`, 'aria-hidden': 'true' }, '● '), `${players[p]}: ${state.scores[p]}`))),
     board,
   );
+  // screen readers hear the card just turned and whether the pair matched: session.js says the turn
+  // line after this draw, so the news goes out just after it, with that line (a mismatch: on its own)
+  const news = flipNews(state, lastMark);
+  lastMark = news.mark;
+  if (news.text) {
+    queueMicrotask(() => {
+      const line = typeof container.querySelector === 'function' ? container.querySelector('.status-line') : null;
+      announce(news.alone || !line ? news.text : `${news.text}. ${line.textContent}`, players);
+    });
+  }
   return () => { if (timer) clearTimeout(timer); };
 }
 

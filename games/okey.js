@@ -10,7 +10,7 @@ export const meta = {
   group: 'kart',
   name: 'Okey (ikili)',
   icon: '🀄',
-  description: 'Gösterge, okey, per ve seriler: 14 taşı diz, 15.yi at, eli bitir.',
+  description: 'Gösterge, okey, per ve seriler: 14 taşı diz, 15. taşı at, eli bitir.',
   rules: [
     'Başlayan 15, diğeri 14 taş alır; bir taş gösterge olarak açılır, aynı renkte bir büyüğü okeydir (joker). Sahte okey taşları okeyin yerine geçer.',
     'Sıran gelince ortadan bir taş çekersin ya da rakibin son attığı taşı alırsın, sonra bir taş atarsın. Elini bitirmek için 14 taşın perlere (aynı renk ardışık, en az üç; 12-13-1 olur) ve serilere (aynı sayı farklı renk, üç ya da dört) ya da yedi çifte ayrılabilmeli; 15. taşı atarsın.',

@@ -9,6 +9,26 @@ const COMMON_URL = new URL('../../data/common-tr.json', import.meta.url);
 let dictPromise = null;
 let commonPromise = null;
 
+/**
+ * The words of a list file (one per line; blank lines and '#' comments skipped) as a Set.
+ * ~280k lines in one go froze a mid-range phone for 2 s at the start of Kelime Tahtası, so the set
+ * is built `chunk` lines at a time and the page gets to draw (and take taps) between the slices.
+ * @param {string} text @param {number} [chunk] @returns {Promise<Set<string>>}
+ */
+export async function wordSetFromText(text, chunk = 20000) {
+  const lines = text.split('\n');
+  const set = new Set();
+  for (let i = 0; i < lines.length; i += chunk) {
+    if (i) await new Promise((resolve) => setTimeout(resolve, 0));
+    const end = Math.min(i + chunk, lines.length);
+    for (let j = i; j < end; j++) {
+      const w = lines[j].trim();
+      if (w && w[0] !== '#') set.add(w);
+    }
+  }
+  return set;
+}
+
 /** @returns {Promise<{has(word: string): boolean, size: number}>} */
 export function loadDictionary() {
   if (!dictPromise) {
@@ -17,17 +37,11 @@ export function loadDictionary() {
         if (!r.ok) throw new Error(`Kelime listesi yüklenemedi (${r.status})`);
         return r.text();
       })
-      .then((text) => {
-        const set = new Set();
-        for (const line of text.split('\n')) {
-          const w = line.trim();
-          if (w && w[0] !== '#') set.add(w);
-        }
-        return {
-          has: (word) => set.has(normalizeWord(word)),
-          size: set.size,
-        };
-      })
+      .then((text) => wordSetFromText(text))
+      .then((set) => ({
+        has: (word) => set.has(normalizeWord(word)),
+        size: set.size,
+      }))
       .catch((err) => {
         dictPromise = null;
         throw err;

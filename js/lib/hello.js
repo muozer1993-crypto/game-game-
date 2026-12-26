@@ -38,3 +38,16 @@ export function helloMessages(base, lists, max = HELLO_MAX_BYTES) {
   });
   return [hello, ...more];
 }
+
+/** How a name reads on the screen: "Ali" and "ali " are the same name (as the records count them). */
+const nameKey = (n) => String(n).trim().toLocaleLowerCase('tr-TR');
+
+/**
+ * The room's two names as both phones show them, host first, from the names the greetings carried.
+ * A guest who came with the host's name ("Ali" and "ali") is shown as "ali (2)", so that the lobby,
+ * the scoreboard, the end panel and the records can tell the two apart. The greetings keep the names
+ * as typed: both phones work the pair out the same way.
+ */
+export function roomPlayers(host, guest) {
+  return nameKey(host) === nameKey(guest) ? [host, `${guest} (2)`] : [host, guest];
+}

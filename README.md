@@ -1,6 +1,6 @@
 # Oyun Gecesi
 
-İki kişilik, Türkçe arayüzlü, telefonda rahat oynanan oyun koleksiyonu: 48 oyun; kartlardaki ★ ile favoriler üstte toplanır (kelime, soru-cevap, zekâ ve refleks, tahta, kart/zar/taş).
+İki kişilik, Türkçe arayüzlü, telefonda rahat oynanan oyun koleksiyonu: 48 oyun (kelime, soru-cevap, zekâ ve refleks, tahta, kart/zar/taş); kartlardaki ★ ile favoriler üstte toplanır.
 Düz HTML + CSS + JavaScript (ES modules); framework yok, build adımı yok, npm yok.
 Tek telefonda elden ele ya da iki telefonda oda koduyla oynanır. Ana ekrana eklenebilir
 (manifest + service worker) ve bir kez yüklendikten sonra tek telefon modu çevrimdışı çalışır.
@@ -25,12 +25,12 @@ Tek telefonda elden ele ya da iki telefonda oda koduyla oynanır. Ana ekrana ekl
 | **Şarkıyı Bil** | Aynı şarkı ikinize çalar; bilen kendi "Tahmin et" düğmesine basar, telefonu alıp önce grubu, sonra şarkının adını gizlice yazar (yazım hatasına tolerans var; şarkı için yarı puana dört şık istenebilir); sonra öbürü de cevaplar. Grup 5, şarkı 10 puan, düğmeye erken basana 2 kata kadar çarpan; her şarkıya süre sınırı (yalnız dinleme ekranında işler). Aynı havuz seçenekleri. |
 | **Hesap Yarışı** | Aynı aritmetik işlemler ikinize (kolay/orta/zor); doğru sayısı, eşitlikte hız. |
 | **Hedef Sayı** | Altı sayı, dört işlem, üç basamaklı hedef; aynı bulmacada süreye karşı en yakına ulaş (tam 10, ≤5 uzak 7, ≤10 uzak 5). Tur sonunda çözüm gösterilir. |
-| **Renk Tuzağı** | Kelimeye değil yazının rengine dokun (Stroop); süre dolana kadar doğru −yanlış puanı. |
-| **Hafıza Dizisi** | Yanan renk dizisini aynı sırayla dokun; her turda bir uzar, uzun hatırlayan kazanır. |
+| **Renk Tuzağı** | Kelimeye değil yazının rengine dokun (Stroop); süre dolana kadar doğru − yanlış puanı. |
+| **Hafıza Dizisi** | Yanan renk dizisini aynı sırayla dokunarak tekrarla; her turda bir uzar, uzun hatırlayan kazanır. |
 | **Amiral Battı** | Gemilerini gizle, rakibin denizine ateş et; atışlar gemi sahibinin cihazında değerlendirilir. |
 | **Satranç** | Klasik satranç: rok, geçerken alma, terfi seçimi, şah mat, pat, yetersiz materyal, elli hamle, üç tekrar. |
 | **Go** | 9×9 ya da 13×13: esir alma, intihar yasağı, ko; iki pas sonra ölü taş işaretleme ve karşılıklı onayla alan sayımı, beyaza 6,5 komi. |
-| **Tavla** | Klasik tavla; kırma, bardan giriş, toplama, mars (2 puan), geri al. |
+| **Tavla** | Klasik tavla: kırma, bardan giriş, toplama, mars (2 puan), geri al. |
 | **Kızma Birader** | Klasik zar yarışı: altıyla çık, rakibi ez, yıldızlı kareler güvenli, tam sayıyla eve gir; 2 ya da 4 taş. |
 | **Bilanço** | Çerezlik Monopoly: 20 karelik şehir tahtası, satın al, kira topla, çifti tamamlayıp ev kur, şans kartları ve kodes; seçilen tur sayısı (6/10/15) dolunca ya da iflasta biter. |
 | **Dama** | Türk daması: ileri/yana, atlayarak alma zorunlu, en çok alan dizi, dama. |
@@ -58,7 +58,7 @@ Tek telefonda elden ele ya da iki telefonda oda koduyla oynanır. Ana ekrana ekl
 | **Taş Kağıt Makas** | Gizli seçim, birlikte açılır; beşte üç. |
 | **Refleks** | Ekran yeşile dönünce ilk dokunan eli alır, erken dokunan kaybeder; tek telefonda iki bölge, iki telefonda kendi süren ölçülür. |
 
-**Oyun gecesi turnuvası**: ana menüden (ya da online lobiden) seçilen oyunlardan rastgele 3/5/7 oyun art arda oynanır; her oyunun kazananı 1 puan alır, sonda turnuva sonucu gösterilir.
+**Oyun gecesi turnuvası**: ana menüden (ya da online lobiden) seçilen oyunlardan rastgele 3/5/7 oyun (ya da hepsi) art arda oynanır; her oyunun kazananı 1 puan alır, sonda turnuva sonucu gösterilir.
 
 Ana menünün altındaki **Skor tablosu**, oyuncu adlarına göre biriken tüm sonuçları (oyun oyun) gösterir ve çift bazında sıfırlanabilir.
 

@@ -4,7 +4,7 @@ import { APP_VERSION } from './version.js';
 import { Session, ADVANCE_GUARD_MS } from './session.js';
 import { el, render, clear, toast, toastHost, liftToast, armAfter } from './ui/dom.js';
 import { clockPause } from './ui/timer.js';
-import { announce, liveRegion } from './ui/a11y.js';
+import { announce, liveRegion, focusMark, restoreFocus } from './ui/a11y.js';
 import { createScoreboard } from './ui/scoreboard.js';
 import { load, save, remove, keys } from './lib/storage.js';
 import { loadDictionary, loadCommonWords } from './lib/words.js';
@@ -13,10 +13,10 @@ import { nameSuffix, capitalizeTR } from './lib/tr.js';
 import { generateRoomCode, createHost, joinRoom, normalizeRoomCode, getIceServers } from './net/peer.js';
 import { gatherCandidates, checkSignalling, verdictFor } from './net/icetest.js';
 import { setSoundEnabled, playEnd } from './lib/sfx.js';
-import { helloMessages } from './lib/hello.js';
+import { helloMessages, roomPlayers } from './lib/hello.js';
+import { DEFAULT_PLAYERS } from './lib/players.js';
 
 const app = document.getElementById('app');
-const DEFAULT_PLAYERS = ['Oyuncu 1', 'Oyuncu 2'];
 const QUESTIONS_URL = new URL('../data/questions.json', import.meta.url);
 const TRIVIA_URL = new URL('../data/trivia.json', import.meta.url);
 const TABU_URL = new URL('../data/tabu.json', import.meta.url);
@@ -41,8 +41,8 @@ function applyTheme(theme) {
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
   const dark = theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#14111d' : '#f6f4fb');
+  // index.html has one per system scheme (for the moment before this script runs): both follow the chosen theme
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute('content', dark ? '#14111d' : '#f6f4fb');
 }
 applyTheme(prefs.theme);
 // "Sistem": the status-bar colour follows a light/dark switch made while the app is open
@@ -400,9 +400,11 @@ export function showTournamentSetup({ onlineHost = false } = {}) {
   const showCount = () => render(countNote, el('strong', {}, String(chosen.size)), ' oyun seçili');
   const groupBox = (g) => {
     const list = games.filter((game) => game.meta.group === g.id);
+    // a heading for screen readers' heading list (role: an h3 would take the headings' line height),
+    // and its games' checkboxes grouped under its name
     return el('div', { class: 'tour-group', 'data-group': g.id },
-      el('div', { class: 'col-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, GROUP_ICONS[g.id] || '🎲'), g.title),
-      el('div', { class: 'tour-games' }, list.map((game) => {
+      el('div', { class: 'col-title', role: 'heading', 'aria-level': '3', id: `tour-title-${g.id}` }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, GROUP_ICONS[g.id] || '🎲'), g.title),
+      el('div', { class: 'tour-games', role: 'group', 'aria-labelledby': `tour-title-${g.id}` }, list.map((game) => {
         const cb = el('input', { type: 'checkbox', id: `tour-${game.id}`, onChange: (e) => { if (e.target.checked) chosen.add(game.id); else chosen.delete(game.id); showCount(); } });
         cb.checked = chosen.has(game.id);
         boxes.push(cb);
@@ -565,8 +567,14 @@ function gameSections(onPick) {
             el('div', { class: 'game-desc' }, game.meta.description),
           )),
         el('button', {
-          type: 'button', class: `fav-btn ${fav ? 'on' : ''}`, 'aria-label': fav ? 'Favorilerden çıkar' : 'Favorilere ekle', 'aria-pressed': fav ? 'true' : 'false',
-          onClick: () => { toggleFavorite(game); build(); const q = document.getElementById('game-search'); if (q && q.value) q.dispatchEvent(new Event('input')); },
+          type: 'button', class: `fav-btn ${fav ? 'on' : ''}`, 'aria-label': `${game.meta.name}: ${fav ? 'favorilerden çıkar' : 'favorilere ekle'}`, 'aria-pressed': fav ? 'true' : 'false',
+          onClick: (e) => {
+            toggleFavorite(game); build(); const q = document.getElementById('game-search'); if (q && q.value) q.dispatchEvent(new Event('input'));
+            // the list was rebuilt: the focus goes back to this game's star (now in or out of "Favoriler");
+            // the page scrolls after it only for the keyboard (a tap's click has a detail)
+            const star = [...wrap.querySelectorAll('.fav-btn')].find((b) => (b.getAttribute('aria-label') || '').startsWith(`${game.meta.name}:`));
+            if (star && star.getClientRects().length) star.focus({ preventScroll: e.detail !== 0 });
+          },
         }, fav ? '★' : '☆'),
       );
     };
@@ -601,17 +609,18 @@ function settingsForm(game) {
     if (s.type === 'number') value = clamp(Number(value), s);
     if (s.type === 'toggle') value = !!value;
     values[s.key] = value;
+    const helpId = s.help ? `help-${s.key}` : null; // the help text is read with its control
     let input;
     if (s.type === 'select') {
-      input = el('select', { class: 'select', id: `set-${s.key}`, onChange: (e) => { values[s.key] = coerce(s, e.target.value); } },
+      input = el('select', { class: 'select', id: `set-${s.key}`, 'aria-describedby': helpId, onChange: (e) => { values[s.key] = coerce(s, e.target.value); } },
         s.options.map((o) => el('option', { value: String(o.value) }, o.label)));
       input.value = String(value);
     } else if (s.type === 'toggle') {
-      input = el('input', { type: 'checkbox', id: `set-${s.key}`, onChange: (e) => { values[s.key] = e.target.checked; } });
+      input = el('input', { type: 'checkbox', id: `set-${s.key}`, 'aria-describedby': helpId, onChange: (e) => { values[s.key] = e.target.checked; } });
       input.checked = !!value;
     } else {
       input = el('input', {
-        type: 'number', class: 'input', id: `set-${s.key}`, min: s.min, max: s.max, step: s.step || 1, inputmode: 'numeric',
+        type: 'number', class: 'input', id: `set-${s.key}`, min: s.min, max: s.max, step: s.step || 1, inputmode: 'numeric', 'aria-describedby': helpId,
         onChange: (e) => { values[s.key] = e.target.value === '' ? s.default : clamp(Number(e.target.value), s); e.target.value = values[s.key]; },
       });
       input.value = value;
@@ -619,7 +628,7 @@ function settingsForm(game) {
     return el('div', { class: `field ${s.type === 'toggle' ? 'field-toggle' : ''}` },
       el('label', { for: `set-${s.key}` }, s.label),
       input,
-      s.help ? el('div', { class: 'help muted' }, s.help) : null,
+      s.help ? el('div', { class: 'help muted', id: helpId }, s.help) : null,
     );
   });
   return { fields, values };
@@ -785,10 +794,15 @@ function recordView(game, players) {
     el('span', { class: 'record-text' }, '🏆 Bu oyunda: ', el('b', {}, players[0]), ' ', el('b', { class: 'record-score' }, `${rec.wins[0]} – ${rec.wins[1]}`), ' ', el('b', {}, players[1]),
       `${rec.draws ? `, ${rec.draws} berabere` : ''} · ${rec.rounds} tur`),
     ' ',
-    el('button', {
-      type: 'button', class: 'btn btn-small btn-danger-quiet',
-      onClick: () => { remove(recordKey(game.id, players)); box.remove(); },
-    }, 'Sıfırla'),
+    el('button', { type: 'button', class: 'btn btn-small btn-danger-quiet', onClick: (e) => {
+      // the line goes away with its button: the focus goes to the top of its card (not a name field:
+      // a phone would open its keyboard), so Tab carries on through the names
+      const card = e.currentTarget === document.activeElement && box.closest('section');
+      remove(recordKey(game.id, players)); box.remove();
+      const top = card && (card.querySelector('h2') || card.firstElementChild);
+      if (top) { top.setAttribute('tabindex', '-1'); top.style.outline = 'none'; top.focus({ preventScroll: true }); }
+      announce('Skor sıfırlandı.');
+    } }, 'Sıfırla'),
   );
   return box;
 }
@@ -921,7 +935,15 @@ export function showPlay(p) {
         again = el('button', { type: 'button', class: `btn btn-primary btn-big end-pair${isOnline && p.self === 0 ? ' rematch-btn' : ''}` }, el('span', { class: 'next-label' }, 'Yeni tur'));
         if (isOnline && p.self !== 0) {
           again.textContent = 'Yeni tur iste';
-          again.addEventListener('click', () => { online.transport.send({ t: 'rematch' }); again.disabled = true; again.textContent = 'İstendi ✓'; }); // (one line: nothing moves)
+          again.addEventListener('click', () => {
+            const focused = document.activeElement === again;
+            online.transport.send({ t: 'rematch' }); again.disabled = true; again.textContent = 'İstendi ✓'; // (one line: nothing moves)
+            // the disabled button drops the focus: the result line takes it (not "Lobiye dön" beside
+            // it: a second Enter must not leave), and the request is said
+            const banner = focused && actions.querySelector('.result-banner');
+            if (banner) { banner.setAttribute('tabindex', '-1'); banner.style.outline = 'none'; banner.focus({ preventScroll: true }); }
+            announce(`Yeni tur istendi; ${p.players[0]} başlatınca başlar.`, p.players);
+          });
         } else {
           again.addEventListener('click', () => {
             const options = { ...p.options, seed: randomSeed() };
@@ -930,7 +952,7 @@ export function showPlay(p) {
           });
         }
       }
-      const shareText = `${p.game.meta.name}: ${p.players[0]} ${scores[0]} – ${scores[1]} ${p.players[1]}${result.draw ? ' (son el berabere)' : ` (son eli ${p.players[result.winner]} aldı)`} · Oyun Gecesi ${location.origin}${location.pathname}`;
+      const shareText = `${p.game.meta.name}: ${p.players[0]} ${scores[0]} – ${scores[1]} ${p.players[1]}${result.draw ? ' (son tur berabere)' : ` (son turu ${p.players[result.winner]} aldı)`} · Oyun Gecesi ${location.origin}${location.pathname}`;
       const shareBtn = (navigator.share || (navigator.clipboard && navigator.clipboard.writeText))
         ? el('button', { type: 'button', class: 'btn btn-small linkish-btn', onClick: async () => {
           try {
@@ -1041,7 +1063,13 @@ const online = {
   ctxCache: {},
   tournament: null, // guest side: { index, total, wins } carried by the host's 'start'
   peerSeen: null,   // the other phone's histories ({ tabu, trivia, dogruluk, questions }), from its 'hello'
+  peerName: null,   // the other phone's name as its greeting carried it (players[] may show it as "Ali (2)")
 };
+/** The room's names from the other phone's greeting: host first; a guest with the host's name reads "Ali (2)" on both phones. */
+function setRoomPlayers(other) {
+  online.peerName = other;
+  online.players = online.role === 'host' ? roomPlayers(online.myName, other) : roomPlayers(other, online.myName);
+}
 
 /** The greeting: name, build, and what this phone has shown in earlier games, with its clock to line the times up (lists too long for it follow in 'seen' messages, see js/lib/hello.js). */
 // `reply`: the answer to the other phone's greeting, sent when that greeting closed our reconnect window
@@ -1105,7 +1133,9 @@ export function showOnline({ code: presetCode = '' } = {}) {
     placeholder: 'ODA KODU', onInput: (e) => { e.target.value = e.target.value.toLocaleUpperCase('tr-TR').replace(/[^A-Z0-9]/g, ''); },
   });
   if (presetCode) codeInput.value = normalizeRoomCode(presetCode);
-  const status = el('p', { class: 'muted status' });
+  // progress and errors are said as they come; while connecting (both buttons disabled) the focus waits here
+  const status = el('p', { class: 'muted status', role: 'status', tabindex: '-1', style: { outline: 'none' } });
+  const holdFocus = () => { const a = document.activeElement; if (a === hostBtn || a === joinBtn || a === document.body) status.focus({ preventScroll: true }); };
   const vibrateInput = el('input', { type: 'checkbox', id: 'pref-vibrate', onChange: (e) => { prefs.vibrate = e.target.checked; save('vibrate', prefs.vibrate); } });
   vibrateInput.checked = prefs.vibrate;
   const getName = () => { const n = name.trim() || 'Oyuncu'; prefs.onlineName = n; save('online-name', n); return n; };
@@ -1156,6 +1186,7 @@ export function showOnline({ code: presetCode = '' } = {}) {
   hostBtn.addEventListener('click', async () => {
     if (offline()) return;
     const myName = getName();
+    holdFocus();
     hostBtn.disabled = true; joinBtn.disabled = true;
     status.classList.remove('rejected-note');
     status.textContent = 'Oda açılıyor…';
@@ -1187,6 +1218,7 @@ export function showOnline({ code: presetCode = '' } = {}) {
     const code = normalizeRoomCode(codeInput.value);
     if (code.length < 4) { toast('Oda kodunu gir', { kind: 'error' }); codeInput.focus(); return; }
     if (offline()) return;
+    holdFocus();
     hostBtn.disabled = true; joinBtn.disabled = true;
     status.classList.remove('rejected-note');
     status.textContent = 'Bağlanılıyor…';
@@ -1282,6 +1314,7 @@ function wireTransport(myName, { resume = false } = {}) {
 let reconnectOverlay = null;
 let reconnectRetry = null; // restarts the attempt loop while the overlay is open
 let reconnectFocus = null; // the field the player was typing in when the overlay came up
+let reconnectMark = null;  // ... or the cell or key that had the focus (js/ui/a11y.js focusMark: it survives a redraw)
 // keys outside the overlay reach no game (a keypad also listens to a hardware keyboard on window)
 const reconnectKeys = (e) => { if (!(reconnectOverlay && reconnectOverlay.contains(e.target))) e.stopPropagation(); };
 function showReconnect() {
@@ -1290,6 +1323,7 @@ function showReconnect() {
   // ... and that holds for the keyboard too: the screen behind takes no focus and no typing
   const active = document.activeElement;
   reconnectFocus = active && active !== document.body && app.contains(active) ? active : null;
+  reconnectMark = focusMark(app);
   if (reconnectFocus && reconnectFocus.blur) reconnectFocus.blur();
   app.inert = true;
   window.addEventListener('keydown', reconnectKeys, true);
@@ -1300,11 +1334,13 @@ function showReconnect() {
   // the window comes up whenever the link drops, under a finger that may be on its way to the board:
   // its buttons ignore taps for a moment (the backdrop still catches them), so that tap is not "Çık"
   reconnectOverlay = el('div', { class: 'overlay' },
-    armAfter(el('div', { class: 'card overlay-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Bağlantı koptu' },
+    armAfter(el('div', { class: 'card overlay-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Bağlantı koptu', tabindex: '-1', style: { outline: 'none' } },
       el('h2', {}, 'Bağlantı koptu'),
       el('p', {}, `Oda kodu ${online.code}. İkiniz de "Yeniden bağlan" deyince oyun kaldığı yerden sürer.`),
       status, retryBtn, el('div', { style: { height: '8px' } }), exitBtn), ADVANCE_GUARD_MS));
   document.body.append(reconnectOverlay);
+  // the keyboard and screen readers go into the window ("Yeniden bağlan" is disabled while it tries)
+  reconnectOverlay.firstChild.focus({ preventScroll: true });
   let attempting = false;
   const myOverlay = reconnectOverlay;
   const attempt = async () => {
@@ -1343,7 +1379,7 @@ function showReconnect() {
 /** "Çık" on that window, and the back gesture while it is up: asks, then leaves the room. False if the player stays. */
 function exitReconnect() {
   if (!confirm('Odadan çıkılsın mı? Oyun kaldığı yerden sürdürülemez.')) return false;
-  reconnectFocus = null; closeReconnect(); leaveOnline({ silent: true }); showMenu();
+  reconnectFocus = null; reconnectMark = null; closeReconnect(); leaveOnline({ silent: true }); showMenu();
   return true;
 }
 /** The host is choosing a game or a tournament (a link coming back must not send it to the lobby). */
@@ -1358,8 +1394,10 @@ function closeReconnect() {
     // back to the field being typed in, if the screen still shows it (a replayed move may have redrawn it)
     const back = reconnectFocus && (reconnectFocus.isConnected ? reconnectFocus : reconnectFocus.id && document.getElementById(reconnectFocus.id));
     if (back && back.focus) back.focus({ preventScroll: true });
+    else if (reconnectMark) restoreFocus(app, reconnectMark); // the same cell or key, else the turn line
   }
   reconnectFocus = null;
+  reconnectMark = null;
   reconnectRetry = null;
   online.resuming = false;
 }
@@ -1450,12 +1488,12 @@ async function handleOnlineMessage(msg) {
   switch (msg.t) {
     case 'hello': {
       const other = String(msg.name || 'Oyuncu').slice(0, 20);
-      const before = online.players ? online.players[online.role === 'host' ? 1 : 0] : null; // the opponent so far
+      const before = online.players ? online.peerName : null; // the opponent so far (as it greeted)
       // what the other phone has already shown: a game this phone sets up avoids it too
       const seen = msg.seen && typeof msg.seen === 'object' ? msg.seen : {};
       online.peerSeen = { tabu: tabuHistory.fromPeer(msg.tabuSeen, msg.clock) };
       for (const [k, h] of Object.entries(histories)) online.peerSeen[k] = h.fromPeer(seen[k], msg.clock);
-      online.players = online.role === 'host' ? [online.myName, other] : [other, online.myName];
+      setRoomPlayers(other);
       // a stale cached build on one phone would desync the games: say so before anything starts
       const mismatch = !!msg.v && msg.v !== APP_VERSION;
       if (mismatch) versionMismatch(String(msg.v).slice(0, 12), other);
@@ -1489,7 +1527,7 @@ async function handleOnlineMessage(msg) {
       if (!online.session) {
         // we have no game to resume (fresh page): treat it as a greeting
         const other = String(msg.name || 'Oyuncu').slice(0, 20);
-        online.players = online.role === 'host' ? [online.myName, other] : [other, online.myName];
+        setRoomPlayers(other);
         sendHello(online.transport);
         if (online.role === 'host' && choosingScreen()) return; // the choices stay (see 'hello')
         showOnlineLobby();
@@ -1624,6 +1662,14 @@ async function handleOnlineMessage(msg) {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch((err) => console.warn('SW kaydı başarısız', err));
+  });
+  // An app left open for days (or brought back from the background) looks for a new version too,
+  // not only a page load: one small request for sw.js, at most every 30 minutes.
+  let lastUpdateCheck = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || Date.now() - lastUpdateCheck < 30 * 60 * 1000) return;
+    lastUpdateCheck = Date.now();
+    navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => { /* offline: next time */ });
   });
   // A new version has installed and taken over: reload on the menu, otherwise tell the user.
   let hadController = !!navigator.serviceWorker.controller;

@@ -8,7 +8,7 @@ export const meta = {
   group: 'zeka',
   name: 'Renk Tuzağı',
   icon: '🎨',
-  description: 'Kelimeye değil, rengine dokun! Süre dolana kadar en çok doğruyu yapan kazanır.',
+  description: 'Kelimeye değil, rengine dokun! Süre dolana kadar en çok puanı toplayan kazanır.',
   rules: [
     'Ekranda bir renk adı, başka (ya da aynı) renkte yazılmış olarak çıkar. Yazının rengine dokun; kelimeyi okumak tuzak.',
     'Doğru +1, yanlış −1. Süre dolunca puanı yüksek olan kazanır; eşitlikte az yanlış yapan.',

@@ -14,7 +14,7 @@ export const meta = {
   rules: [
     'İkinize de aynı altı sayı ve aynı hedef gelir. Bir sayıya, bir işleme, sonra başka bir sayıya dokun: sonuç yeni bir sayı olarak havuza girer, kullandıkların çıkar. Her sayı en çok bir kez kullanılır; çıkarma eksiye ya da sıfıra düşemez, bölme tam bölünmeli.',
     'Süre dolunca ya da "Gönder" deyince havuzdaki hedefe en yakın sayı cevabındır. Puan: tam isabet 10, en çok 5 uzak 7, en çok 10 uzak 5. Tur sonunda bir çözüm de gösterilir.',
-    'Tek telefonda sırayla, iki telefonda aynı anda oynanır (biri gönderince öbürünün en çok 15 saniyesi kalır); turlar bitince toplam puan kazanır.',
+    'Tek telefonda sırayla, iki telefonda aynı anda oynanır (biri gönderince öbürünün en çok 15 saniyesi kalır); turlar bitince toplam puanı çok olan kazanır.',
   ].join('\n'),
   data: [],
   handoffNote: 'Hedef ve sayılar ikinize de aynı; cevabın rakibin bitirene kadar gizli.',
