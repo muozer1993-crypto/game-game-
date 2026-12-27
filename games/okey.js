@@ -125,7 +125,7 @@ function dealHand(state, handNo) {
   const hands = [[], []];
   for (let i = 0; i < 14; i++) { hands[0].push(deck.pop()); hands[1].push(deck.pop()); }
   hands[starter].push(deck.pop());
-  return { ...state, handNo, deck, indicator, okey, hands, discards: [[], []], turn: starter, phase: 'discard', result: null };
+  return { ...state, handNo, deck, indicator, okey, hands, discards: [[], []], turn: starter, phase: 'discard', result: null, lastChance: false };
 }
 
 export function setup(options = {}) {
@@ -164,12 +164,13 @@ export function applyMove(state, player, move) {
         if (!stack.length) fail('Rakibin attığı taş yok');
         const discards = state.discards.map((d, i) => (i === opp ? d.slice(0, -1) : d));
         hand.push(stack[stack.length - 1]);
-        return { ...state, hands, discards, phase: 'discard' };
+        // with the middle empty this is the last chance: finish with it, or the discard ends the hand drawn
+        return { ...state, hands, discards, phase: 'discard', lastChance: !state.deck.length };
       }
       if (!state.deck.length) return finishHand(null, 'empty');
       const deck = state.deck.slice();
       hand.push(deck.pop());
-      return { ...state, hands, deck, phase: 'discard' };
+      return { ...state, hands, deck, phase: 'discard', lastChance: false };
     }
     case 'discard': {
       if (state.phase !== 'discard') fail('Önce taş çek');
@@ -177,7 +178,8 @@ export function applyMove(state, player, move) {
       if (i < 0) fail('Bu taş sende değil');
       const [tile] = hand.splice(i, 1);
       const discards = state.discards.map((d, k) => (k === player ? d.concat([tile]) : d));
-      if (!state.deck.length && !hand.length) return finishHand(null, 'empty');
+      // the middle is empty and the opponent's discard did not finish the hand: drawn (no endless swapping)
+      if (!state.deck.length && (state.lastChance || !hand.length)) return { ...finishHand(null, 'empty'), discards };
       return { ...state, hands, discards, turn: opp, phase: 'draw' };
     }
     case 'finish': {
@@ -313,7 +315,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
           el('button', { type: 'button', class: 'btn btn-primary', onClick: () => sendMove({ type: 'draw', from: 'pile' }) }, `Ortadan çek (${state.deck.length})`),
           od ? el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => sendMove({ type: 'draw', from: 'discard' }) }, 'Rakibin attığını al') : null,
         ), sortBtns);
-      hintBox.textContent = state.deck.length ? 'Ortadan çek ya da rakibin attığı taşı al.' : 'Orta bitti: bir çekişle el berabere biter.';
+      hintBox.textContent = state.deck.length ? 'Ortadan çek ya da rakibin attığı taşı al.' : 'Orta bitti: ortadan çekersen ya da rakibin attığıyla bitiremezsen el berabere biter.';
       return;
     }
     const fin = canFinish();
@@ -322,7 +324,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
         el('button', { type: 'button', class: 'btn btn-secondary', disabled: draft.sel == null, onClick: () => sendMove({ type: 'discard', tile: draft.sel }) }, 'Seçili taşı at'),
         el('button', { type: 'button', class: `btn ${fin ? 'btn-primary' : 'btn-secondary'}`, disabled: !fin, onClick: () => sendMove({ type: 'finish', tile: draft.sel }) }, fin ? `Bitir! (${byId.get(draft.sel) && isOkey(byId.get(draft.sel), okey) ? 'okey, ×2' : fin === 'pairs' ? 'çifte, ×2' : 'per/seri'})` : 'Bitir'),
       ), sortBtns);
-    hintBox.textContent = draft.sel == null ? 'Atacağın taşa dokun (iki taşa dokununca yer değiştirir).' : fin ? 'Kalan 14 taş bitiyor: Bitir!' : 'Seçili taşı at ya da başka bir taşa dokunarak yer değiştir.';
+    hintBox.textContent = state.lastChance && !fin ? 'Orta bitti: bitiremezsen taşı atınca el berabere biter.'
+      : draft.sel == null ? 'Atacağın taşa dokun (iki taşa dokununca yer değiştirir).' : fin ? 'Kalan 14 taş bitiyor: Bitir!' : 'Seçili taşı at ya da başka bir taşa dokunarak yer değiştir.';
   };
   redraw();
   draw(container,

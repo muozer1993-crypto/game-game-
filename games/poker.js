@@ -293,7 +293,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const max = state.bets[viewer] + state.stacks[viewer];
   const minTo = state.bets[opp] + Math.max(BB, state.lastRaise);
   const canRaise = !allIn(state, opp) && max > state.bets[opp];
-  const rerender = () => render(state, viewer, container, sendMove, ctx);
+  // an in-game redraw (the amounts row shown or hidden): the keyboard goes on from the row that came up
+  const rerender = (focus) => { render(state, viewer, container, sendMove, ctx); const t = focus && container.querySelector(focus); if (t) t.focus({ preventScroll: true }); };
   const amounts = [];
   if (canRaise) {
     const half = state.bets[opp] + Math.ceil((potAll + toCall) / 2);
@@ -308,7 +309,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     }
   }
   const amountRow = draft.raising
-    ? armAfter(el('div', { class: 'pk-amounts' }, el('span', { class: 'muted' }, 'Ne kadar? '), amounts, el('button', { type: 'button', class: 'btn btn-small', onClick: () => { draft.raising = false; rerender(); } }, 'Vazgeç')))
+    ? armAfter(el('div', { class: 'pk-amounts' }, el('span', { class: 'muted' }, 'Ne kadar? '), amounts, el('button', { type: 'button', class: 'btn btn-small', onClick: () => { draft.raising = false; rerender('.pk-raise'); } }, 'Vazgeç')))
     : null;
   draw(container,
     el('div', { class: 'status-line' }, el('strong', {}, `${players[viewer]}, sıra sende — ${streetName}`)),
@@ -320,7 +321,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       : armAfter(el('div', { class: 'pk-actions' },
         el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => { if (canCheck || confirm('Eli bırakıyor musun?')) sendMove({ type: canCheck ? 'check' : 'fold' }); } }, canCheck ? 'Bekle' : 'Pas'),
         canCheck ? null : el('button', { type: 'button', class: 'btn btn-primary', onClick: () => sendMove({ type: 'call' }) }, `Gör ${Math.min(toCall, state.stacks[viewer])}`),
-        canRaise ? el('button', { type: 'button', class: 'btn btn-primary', onClick: () => { draft.raising = true; rerender(); } }, canCheck ? 'Bahis' : 'Yükselt') : null,
+        canRaise ? el('button', { type: 'button', class: 'btn btn-primary pk-raise', onClick: () => { draft.raising = true; rerender('.pk-amounts .btn'); } }, canCheck ? 'Bahis' : 'Yükselt') : null,
       )),
     stacksLine,
   );

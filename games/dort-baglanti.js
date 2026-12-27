@@ -94,13 +94,40 @@ export function landing(state) {
   const r = Math.floor(state.last / state.cols);
   return `${(state.last % state.cols) + 1}. sütun, alttan ${state.rows - r}. sıra`;
 }
+
+/**
+ * The cell the arrow keys take the keyboard to from cell `idx`: left / right choose the column, up / down
+ * walk it, Home / End go to the first / last column; the edge stops it. null for any other key.
+ */
+export function arrowCell(state, idx, key) {
+  let r = Math.floor(idx / state.cols);
+  let c = idx % state.cols;
+  if (key === 'ArrowLeft') c -= 1;
+  else if (key === 'ArrowRight') c += 1;
+  else if (key === 'ArrowUp') r -= 1;
+  else if (key === 'ArrowDown') r += 1;
+  else if (key === 'Home') c = 0;
+  else if (key === 'End') c = state.cols - 1;
+  else return null;
+  return Math.min(state.rows - 1, Math.max(0, r)) * state.cols + Math.min(state.cols - 1, Math.max(0, c));
+}
 let lastSaid = null; // the board as last drawn on this device: a redraw of the same board says nothing
 
 export function render(state, viewer, container, sendMove, ctx = {}) {
   const players = ctx.players || ['Oyuncu 1', 'Oyuncu 2'];
   const mine = !state.over && viewer === state.turn;
   const lineSet = new Set(state.line || []);
-  const board = el('div', { class: 'c4-board', role: 'group', 'aria-label': 'Dört Bağlantı tahtası', style: { gridTemplateColumns: `repeat(${state.cols}, 1fr)` } });
+  // the arrow keys move the focus over the board (see arrowCell)
+  const onArrow = (e) => {
+    const cell = e.target && e.target.closest ? e.target.closest('.c4-cell') : null;
+    const at = cell ? [...board.children].indexOf(cell) : -1;
+    const to = at < 0 ? null : arrowCell(state, at, e.key);
+    if (to == null) return;
+    e.preventDefault();
+    const btn = board.children[to];
+    if (btn && !btn.disabled) btn.focus();
+  };
+  const board = el('div', { class: 'c4-board', role: 'group', 'aria-label': 'Dört Bağlantı tahtası', style: { gridTemplateColumns: `repeat(${state.cols}, 1fr)` }, onKeydown: onArrow });
   for (let r = 0; r < state.rows; r++) {
     for (let c = 0; c < state.cols; c++) {
       const idx = r * state.cols + c;

@@ -1,5 +1,5 @@
 import { test, assert } from './runner.js';
-import game, { makeField, flood, neighbours, safeCount } from '../games/mayin-tarlasi.js';
+import game, { makeField, flood, neighbours, safeCount, stepCell } from '../games/mayin-tarlasi.js';
 
 test('mayın tarlası: tarla tohuma göre aynı, başlangıç bölgesi güvenli, sayılar doğru', () => {
   const f = makeField(9, 7);
@@ -95,4 +95,17 @@ test('mayın tarlası: tek telefonda önce bitiren sonucunu görür, "Tamam" dey
   let o = game.setup({ size: 8, seconds: 0, seed: 5 }, { mode: 'online' });
   o = game.applyMove(o, 0, { type: 'reveal', cell: mine, ms: 1000 });
   assert.equal(game.getTurn(o).player, 1, 'online: no acknowledgement needed');
+});
+
+test('mayın tarlası: oklar kapalı karelerde gezdirir, açık kareleri atlar, kenarda durur', () => {
+  const open = new Set([1, 2, 10]); // on a 9×9 field: cells 1 and 2 of the top row, and the one under 1
+  const closed = (k) => !open.has(k);
+  assert.equal(stepCell(9, 0, 'ArrowRight', closed), 3); // 1 and 2 are open: passed over
+  assert.equal(stepCell(9, 3, 'ArrowLeft', closed), 0);
+  assert.equal(stepCell(9, 0, 'ArrowLeft', closed), 0); // the edge stops it
+  assert.equal(stepCell(9, 0, 'ArrowUp', closed), 0);
+  assert.equal(stepCell(9, 0, 'ArrowDown', closed), 9);
+  assert.equal(stepCell(9, 19, 'ArrowUp', closed), 19); // 10 and 1 above it are open: it stays
+  assert.equal(stepCell(9, 80, 'ArrowDown', closed), 80);
+  assert.equal(stepCell(9, 4, 'Enter', closed), null);
 });

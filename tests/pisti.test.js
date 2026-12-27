@@ -101,3 +101,16 @@ test('pişti: dağıtan değişir, dağıtmayan başlar; tek telefonda Tamam ad�
   o = game.applyMove(o, o.turn, { type: 'play', card: 0 }, { mode: 'local' });
   assert.equal(o.pendingAck, null);
 });
+
+test('pişti: el, hiçbir şey almayan kartla biterse masada kalanların kime gittiği söylenir', () => {
+  let s = game.setup({ seed: 1, target: 151 });
+  let before = s;
+  while (s.dealNo === 0) {
+    if (s.pendingAck != null) { s = game.applyMove(s, s.pendingAck, { type: 'ack' }, {}); continue; }
+    before = s;
+    s = game.applyMove(s, s.turn, { type: 'play', card: 0 }, {});
+  }
+  assert.equal(s.last.took, 0);
+  assert.equal(s.last.rest, before.table.length + 1);
+  assert.equal(s.last.restTo, before.lastTaker);
+});

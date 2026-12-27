@@ -5,7 +5,7 @@ import { el, render as draw, armAfter } from '../js/ui/dom.js';
 import { nextButton } from '../js/ui/next.js';
 import { createRng, shuffle } from '../js/lib/rng.js';
 import { nameSuffix } from '../js/lib/tr.js';
-import { SUITS } from './pisti.js';
+import { SUITS, suitText } from './pisti.js';
 
 export const meta = {
   group: 'kart',
@@ -234,7 +234,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   );
   const declared = state.table.length && state.table[0].marriage ? el('p', { class: 'hint notice' }, `${players[state.table[0].player]} evlilik ilan etti: +${state.table[0].marriage}`) : null;
   const L = state.lastTrick;
-  const lastLine = L ? el('p', { class: 'hint' }, `Son el: ${players[L.winner]} aldı (${L.cards.map((c) => `${RANK_TEXT[c.r]}${SUITS[c.s]}`).join(', ')}) +${L.pts}${L.bonus ? ' (son el +10)' : ''}${L.marriage ? ` · ${players[L.marriage.player]} evlilik +${L.marriage.pts}` : ''}`) : null;
+  const lastLine = L ? el('p', { class: 'hint' }, `Son el: ${players[L.winner]} aldı (`, L.cards.map((c, i) => [i ? ', ' : '', suitText(`${RANK_TEXT[c.r]}${SUITS[c.s]}`, c.s)]), `) +${L.pts}${L.bonus ? ' (son el +10)' : ''}${L.marriage ? ` · ${players[L.marriage.player]} evlilik +${L.marriage.pts}` : ''}`) : null;
 
   if (state.phase === 'handOver' || state.phase === 'over') {
     const R = state.result;
@@ -275,7 +275,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     // after a trick its winner leads: a reply that won keeps the turn (no hand-off, no turn switch)
     // and the hand redraws under the finger, so a double tap on the reply must not also lead
     (leading && state.lastTrick ? armAfter : (x) => x)(el('div', { class: 'ce-hand' }, hand.map((c) => cardEl(c, { button: true, disabled: !legal.some((x) => sameCard(x, c)), onClick: () => sendMove({ type: 'play', r: c.r, s: c.s }) })))),
-    marriageSuits.length ? el('p', { class: 'hint notice' }, `Evlilik hazır: ${marriageSuits.map((s) => `${SUITS[s]} K+Q (${s === state.trump ? 40 : 20})`).join(', ')} — K ya da Q ile aç.`) : null,
+    marriageSuits.length ? el('p', { class: 'hint notice' }, 'Evlilik hazır: ', marriageSuits.map((s, i) => [i ? ', ' : '', suitText(`${SUITS[s]} K+Q`, s), ` (${s === state.trump ? 40 : 20})`]), ' — K ya da Q ile aç.') : null,
     el('p', { class: 'hint' }, stockOpen(state) ? 'Deste açık: istediğin kartı atabilirsin.' : 'Deste kapalı/bitti: renk uy, büyüğünü at, renk yoksa koz at.'),
     canExchange || canClose ? el('div', { class: 'row', style: { justifyContent: 'center', gap: '8px' } },
       canExchange ? el('button', { type: 'button', class: 'btn btn-secondary btn-small', onClick: () => sendMove({ type: 'exchange' }) }, `Koz 9'u değiştir (${RANK_TEXT[tc.r]}${SUITS[tc.s]})`) : null,

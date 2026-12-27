@@ -247,6 +247,12 @@ const starts = new Map(); // `${id}:${player}` -> Date.now() when that player's 
 const paths = new Map();  // `${id}:${player}` -> cell indexes tapped so far
 const warnedWords = new Map(); // `${id}:${player}` -> the unlisted word the player was warned about (kept across redraws)
 
+/**
+ * A cell as a screen reader says it: the letter and its place ("A, 2. satır 3. sütun"), so that two cells
+ * with the same letter differ and the neighbours can be found by ear.
+ */
+export const cellLabel = (cells, size, i) => `${upperTR(cells[i])}, ${Math.floor(i / size) + 1}. satır ${(i % size) + 1}. sütun`;
+
 const neighbours = (size, a, b) => {
   const dr = Math.abs(Math.floor(a / size) - Math.floor(b / size));
   const dc = Math.abs((a % size) - (b % size));
@@ -356,7 +362,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const timer = createTimer(timerBox, { deadline, total: state.seconds * 1000, onExpire: finish });
   cleanups.push(() => timer.stop());
 
-  const wordBox = el('div', { class: 'wh-word' });
+  const wordBox = el('div', { class: 'wh-word', 'aria-live': 'polite' }); // the word so far is read out as it grows
   // a word the list does not have: the first tap warns, the second adds it marked ("Yine de ekle");
   // the warning survives a redraw (the other phone's moves redraw this screen)
   let warned = warnedWords.get(key) ?? null;
@@ -369,6 +375,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     cellEls.forEach((b, i) => {
       b.classList.toggle('sel', path.includes(i));
       b.classList.toggle('last', i === last);
+      // screen readers: which letters are in the word so far (the colour alone says it to the eye)
+      if (path.includes(i)) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed');
     });
     wordBox.textContent = path.length ? upperTR(wordOf(path)) : '';
     submitBtn.disabled = path.length < MIN_LEN;
@@ -397,7 +405,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   }, submitLabel, el('span', { 'aria-hidden': 'true', class: 'btn-stack-sizer' }, 'Yine de ekle'));
   for (let i = 0; i < state.cells.length; i++) {
     const b = el('button', {
-      type: 'button', class: `wh-cell ${state.size === 5 ? 'small' : ''}`, 'aria-label': upperTR(state.cells[i]),
+      type: 'button', class: `wh-cell ${state.size === 5 ? 'small' : ''}`, 'aria-label': cellLabel(state.cells, state.size, i),
       onClick: () => {
         const last = path[path.length - 1];
         if (i === last) path = path.slice(0, -1);

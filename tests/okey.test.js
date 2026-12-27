@@ -101,3 +101,28 @@ test('okey: dağıtım, çekme, atma, bitirme, puan, sonraki el', () => {
   assert.equal(one.phase, 'over');
   assert.deepEqual(game.getResult(one), { winner: 0 });
 });
+
+test('okey: orta bitince rakibin attığını alıp bitiremeyen taşı atınca el berabere biter (sonsuz alıp atma yok)', () => {
+  let s = game.setup({ target: 6, seed: 7 });
+  const throwLast = () => { const h = s.hands[s.turn]; s = game.applyMove(s, s.turn, { type: 'discard', tile: h[h.length - 1].id }); };
+  throwLast();
+  while (s.deck.length) { s = game.applyMove(s, s.turn, { type: 'draw', from: 'pile' }); throwLast(); }
+  assert.equal(s.phase, 'draw');
+  // the next player may still take the last discard (to finish with it) ...
+  s = game.applyMove(s, s.turn, { type: 'draw', from: 'discard' });
+  assert.equal(s.phase, 'discard');
+  assert.equal(s.lastChance, true);
+  // ... but a plain discard then ends the hand drawn
+  throwLast();
+  assert.equal(s.phase, 'handOver');
+  assert.equal(s.result.winner, null);
+  assert.equal(s.result.how, 'empty');
+  // the next hand starts as usual: the old flag ends nothing
+  s = game.applyMove(s, 0, { type: 'next' });
+  assert.equal(s.phase, 'discard');
+  assert.equal(s.lastChance, false);
+  throwLast();
+  assert.equal(s.phase, 'draw');
+  s = game.applyMove(s, s.turn, { type: 'draw', from: 'pile' });
+  assert.equal(s.lastChance, false);
+});

@@ -185,11 +185,16 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     const cell = (p) => {
       const a = state.answers[p][i];
       const ok = a && a.value === q.answer;
-      return el('span', { class: `badge ${ok ? 'match' : 'miss'}` }, a ? (a.value == null ? 'süre' : String(a.value)) : '—');
+      // right or wrong as a mark and in words too: the green and the grey alone are near alike
+      // (and nothing for a screen reader)
+      return el('span', { class: `badge ${ok ? 'match' : 'miss'}` }, a ? (a.value == null ? 'süre' : String(a.value)) : '—',
+        a ? el('span', { 'aria-hidden': 'true' }, ok ? ' ✓' : ' ✗') : null,
+        a ? el('span', { class: 'sr-only' }, ok ? ', doğru' : ', yanlış') : null);
     };
     return el('div', { class: 'compare-item card' },
       el('div', { class: 'q' }, `${i + 1}. ${q.text} = ${q.answer}`),
-      el('div', { class: 'ans' }, `${players[0]}: `, cell(0), ' · ', `${players[1]}: `, cell(1)),
+      // a name stays on one line with its answer (the marks make the badges wider on a 320 px phone)
+      el('div', { class: 'ans' }, el('span', { style: { display: 'inline-block' } }, `${players[0]}: `, cell(0)), ' · ', el('span', { style: { display: 'inline-block' } }, `${players[1]}: `, cell(1))),
     );
   });
   draw(container,

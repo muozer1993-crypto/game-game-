@@ -277,6 +277,10 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const hintBox = el('p', { class: 'hint' });
   const bestLine = el('div', { class: 'status-line' });
   const redraw = (note) => {
+    // the keyboard stays where it was: the pressed number or sign is drawn anew (a step's result takes
+    // the place of the numbers it used, so the focus goes to the nearest one left)
+    const had = typeof document !== 'undefined' ? document.activeElement : null;
+    const was = had && poolBox.contains(had) ? [poolBox, [...poolBox.children].indexOf(had)] : had && opsBox.contains(had) ? [opsBox, [...opsBox.children].indexOf(had)] : null;
     const rp = replay(puzzle.numbers, draft.steps);
     const pool = rp.pool;
     poolBox.replaceChildren(...pool.map((n, i) => el('button', {
@@ -298,6 +302,12 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     draw(bestLine, el('strong', {}, diff === 0 ? `Tam isabet: ${best}!` : `En yakının: ${best} (${diff} uzak)`));
     hintBox.textContent = note || (draft.sel == null ? 'Bir sayıya dokun.' : draft.op == null ? 'Şimdi bir işlem seç.' : 'Şimdi ikinci sayıya dokun.');
     hintBox.classList.toggle('rejected-note', !!note);
+    if (was) {
+      const list = [...was[0].children];
+      const to = list[Math.min(was[1], list.length - 1)];
+      if (to && !to.disabled) to.focus({ preventScroll: true });
+      else if (list.length) (was[0] === opsBox ? poolBox.children[0] : list[0]).focus({ preventScroll: true });
+    }
   };
   redraw();
   draw(container,

@@ -1,7 +1,7 @@
 // Kızma Birader — Ludo for two (opposite corners). Roll a six to leave the base, race round the
 // 52-square loop, land on an opponent to send them home, exact roll into the centre. A six, a
 // capture or a piece reaching home gives another roll; three sixes in a row lose the turn.
-import { el, svg, render as draw, keysIntoViewOnce } from '../js/ui/dom.js';
+import { el, svg, render as draw, keysIntoViewOnce, pressKeys } from '../js/ui/dom.js';
 import { diceOnce } from '../js/lib/sfx.js';
 import { createRng } from '../js/lib/rng.js';
 import { nameSuffix } from '../js/lib/tr.js';
@@ -156,7 +156,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const p = state.turn;
   const mine = !online || viewer === p;
   const legal = state.die != null && mine && state.phase === 'play' ? legalMoves(state, p, state.die) : [];
-  const board = svg('svg', { class: 'ld-board', viewBox: '0 0 15 15', role: 'img', 'aria-label': 'Kızma Birader tahtası' });
+  // a group, not an image: the movable pieces inside it are buttons for the keyboard and screen readers
+  const board = svg('svg', { class: 'ld-board', viewBox: '0 0 15 15', role: 'group', 'aria-label': 'Kızma Birader tahtası' });
   const rect = (x, y, w, h, fill, extra = {}) => svg('rect', { x, y, width: w, height: h, fill, ...extra });
   // the two corners no player uses, so the board still reads as a Ludo board
   [[0, 9], [9, 0]].forEach(([bx, by]) => board.append(rect(bx, by, 6, 6, 'var(--secondary)', { rx: 0.4, opacity: 0.6 }))); // unused corners
@@ -194,9 +195,11 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       const lastMoved = state.last && state.last.player === pc.q && state.last.to === pc.rel && state.last.event !== 'rolled' && state.last.event !== 'noMove';
       board.append(svg('circle', {
         cx: (pc.x + off).toFixed(2), cy: pc.y.toFixed(2), r: 0.38, fill: COLOURS[pc.q], stroke: movable ? '#111' : lastMoved ? '#fff' : 'rgba(0,0,0,0.35)', 'stroke-width': movable ? 0.12 : 0.06,
-        class: `ld-piece p${pc.q} ${movable ? 'movable' : ''}`, role: movable ? 'button' : null, tabindex: movable ? '0' : null,
+        class: `ld-piece p${pc.q} ${movable ? 'movable' : ''}`,
         'aria-label': `${nameSuffix(players[pc.q], 'in')} ${pc.i + 1}. taşı${pc.rel === -1 ? ' (kalede)' : pc.rel === HOME ? ' (bitirdi)' : ''}`,
         onClick: movable ? () => sendMove({ type: 'move', piece: pc.i }) : null,
+        // Tab reaches a movable piece, Enter or Space moves it (an SVG circle does not click by itself)
+        ...(movable ? pressKeys(() => sendMove({ type: 'move', piece: pc.i })) : {}),
       }));
     });
   }

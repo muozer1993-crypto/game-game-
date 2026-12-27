@@ -1,6 +1,6 @@
 // Dokuz Taş (nine men's morris) — place nine pieces each, then slide them; three in a
 // line is a mill and takes an opponent's piece. Below three pieces or no move: you lose.
-import { el, svg, render as draw } from '../js/ui/dom.js';
+import { el, svg, render as draw, pressKeys } from '../js/ui/dom.js';
 import { backdrop } from '../js/ui/paint.js';
 import { nameSuffix } from '../js/lib/tr.js';
 
@@ -13,6 +13,7 @@ export const meta = {
     'Önce sırayla dokuzar taş boş noktalara konur; sonra taşlar çizgi boyunca komşu boş noktaya sürülür.',
     'Üç taşını aynı çizgiye getirince (üçlü) rakibin bir taşını alırsın; üçlüdeki taşlar, rakibin başka taşı varsa alınamaz.',
     'Üç taşı kalan oyuncu, ayar açıksa taşını istediği boş noktaya uçurabilir. İki taşı kalan ya da sürecek yeri olmayan kaybeder.',
+    'Taşlar sürülürken art arda 40 hamle (ikinizin toplamı) kimse üçlü yapmazsa oyun berabere biter.',
   ].join('\n'),
   data: [],
   settings: [
@@ -28,6 +29,9 @@ export const MILLS = [
   [0, 9, 21], [3, 10, 18], [6, 11, 15], [1, 4, 7], [16, 19, 22], [8, 12, 17], [5, 13, 20], [2, 14, 23],
 ];
 export const PIECES = 9;
+// moves in a row (both players' together) without a mill once the stones are sliding: then a draw,
+// or two careful players flying their last three stones never finish
+export const DRAW_QUIET = 40;
 
 function fail(msg) {
   throw new Error(msg);
@@ -43,7 +47,8 @@ export function setup(options = {}) {
     last: null,          // { from?, to?, removed? }
     over: false,
     winner: null,
-    reason: null,        // 'pieces' | 'blocked'
+    reason: null,        // 'pieces' | 'blocked' | 'quiet' (a draw)
+    quiet: 0,            // slides / flights in a row without a mill (see DRAW_QUIET)
   };
 }
 
@@ -81,6 +86,7 @@ function finishTurn(state, player) {
   if (count(state.points, opp) + state.hand[opp] < 3) return { ...state, mustRemove: false, over: true, winner: player, reason: 'pieces' };
   const next = { ...state, turn: opp, mustRemove: false };
   if (!legalMoves(next, opp).length) return { ...next, over: true, winner: player, reason: 'blocked' };
+  if ((next.quiet || 0) >= DRAW_QUIET) return { ...next, over: true, winner: null, reason: 'quiet' };
   return next;
 }
 
@@ -126,8 +132,9 @@ export function applyMove(state, player, move) {
   } else {
     fail(`Bilinmeyen hamle: ${move.type}`);
   }
-  const next = { ...state, points, hand, last };
-  if (inMill(points, idx, player) && removable(points, opp).length) return { ...next, mustRemove: true };
+  const mill = inMill(points, idx, player);
+  const next = { ...state, points, hand, last, quiet: move.type === 'move' && !mill ? (state.quiet || 0) + 1 : 0 };
+  if (mill && removable(points, opp).length) return { ...next, mustRemove: true };
   return finishTurn(next, player);
 }
 
@@ -136,7 +143,8 @@ export function getTurn(state) {
 }
 
 export function getResult(state) {
-  return state.over ? { winner: state.winner } : null;
+  if (!state.over) return null;
+  return state.winner == null ? { draw: true } : { winner: state.winner };
 }
 
 // ------------------------------------------------------------------ rendering
@@ -159,7 +167,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     const U = 100;
     const M = 50;
     const pos = (i) => [M + COORDS[i][0] * U, M + COORDS[i][1] * U];
-    const root = svg('svg', { viewBox: '0 0 700 700', class: 'nm-board', role: 'img', 'aria-label': 'Dokuz Taş tahtası' });
+    // a group, not an image: an image hides the points inside it from screen readers
+    const root = svg('svg', { viewBox: '0 0 700 700', class: 'nm-board', role: 'group', 'aria-label': 'Dokuz Taş tahtası' });
     const line = (a, b) => { const [x1, y1] = pos(a); const [x2, y2] = pos(b); root.append(svg('line', { x1, y1, x2, y2, stroke: 'currentColor', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0.6 })); };
     for (const [a, , c] of MILLS) line(a, c);
     // empty points are plain dots; only the targets of a picked-up piece are highlighted
@@ -169,7 +178,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     // the last turn on the empty points: a crossed-out ghost where a stone was taken (the other phone
     // sees it vanish otherwise) and a faint ring where the moved stone came from
     const last = state.last || {};
-    const victim = state.over ? 1 - state.winner : state.turn;
+    const victim = state.over && state.winner != null ? 1 - state.winner : state.turn;
     const mover = last.to != null && state.points[last.to] != null ? state.points[last.to] : null;
     for (let i = 0; i < 24; i++) {
       const [x, y] = pos(i);
@@ -197,19 +206,29 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
         if (state.mustRemove) { if (removables.has(i)) { kind = 'take'; action = () => sendMove({ type: 'remove', point: i }); } }
         else if (placing) { if (targets.has(i)) { kind = 'place'; action = () => sendMove({ type: 'place', point: i }); } }
         else if (selected != null && targets.has(i)) { kind = 'target'; action = () => { const from = selected; selected = null; sendMove({ type: 'move', from, to: i }); }; }
-        else if (v === viewer && movable.has(i)) { kind = selected === i ? 'unpick' : 'pick'; action = () => { selected = selected === i ? null : i; boardBox.replaceChildren(backdrop(), drawBoard()); }; }
-        else if (selected != null) { kind = 'unpick'; action = () => { selected = null; boardBox.replaceChildren(backdrop(), drawBoard()); }; }
+        else if (v === viewer && movable.has(i)) { kind = selected === i ? 'unpick' : 'pick'; action = () => { selected = selected === i ? null : i; redrawAt(i); }; }
+        else if (selected != null) { kind = 'unpick'; action = () => { selected = null; redrawAt(i); }; }
       }
       if (action) {
-        root.append(svg('circle', { cx: x, cy: y, r: 46, fill: 'transparent', class: `nm-hit ${kind}`, onClick: action, role: 'button', tabindex: 0, 'aria-label': `${i + 1}. nokta` }));
+        // Enter and Space play it too; the name says what stands on the point
+        const what = v === null ? 'boş' : `${players[v]}${selected === i ? ', seçili' : ''}`;
+        root.append(svg('circle', { cx: x, cy: y, r: 46, fill: 'transparent', class: `nm-hit ${kind}`, onClick: action, ...pressKeys(action), 'data-point': i, 'aria-label': `${i + 1}. nokta, ${what}` }));
       }
     }
     return root;
   };
+  // picking a stone up redraws the board here: the keyboard stays on the same point
+  const redrawAt = (i) => {
+    const had = typeof document !== 'undefined' && boardBox.contains(document.activeElement);
+    boardBox.replaceChildren(backdrop(), drawBoard());
+    const again = had ? boardBox.querySelector(`[data-point="${i}"]`) : null;
+    if (again && typeof again.focus === 'function') again.focus({ preventScroll: true });
+  };
   boardBox.append(backdrop(), drawBoard());
 
   let status;
-  if (state.over) {
+  if (state.over && state.winner == null) status = `Berabere: ${DRAW_QUIET} hamledir kimse üçlü yapmadı.`;
+  else if (state.over) {
     const loser = 1 - state.winner;
     status = `${players[state.winner]} kazandı: ${state.reason === 'blocked' ? `${nameSuffix(players[loser], 'in')} sürecek taşı kalmadı` : `${nameSuffix(players[loser], 'in')} iki taşı kaldı`}.`;
   } else if (mine && state.mustRemove) status = `Üçlü yaptın, ${players[viewer]}! Rakibin bir taşını al`;
@@ -225,6 +244,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     el('div', { class: 'status-line two three' }, el('strong', {}, status)),
     el('div', { class: 'c4-legend' }, legend(0), legend(1)),
     boardBox,
+    // under the board (it does not move): the draw coming up, in its last ten moves
+    !state.over && (state.quiet || 0) >= DRAW_QUIET - 10 ? el('p', { class: 'hint notice' }, `Üçlü yapılmazsa ${DRAW_QUIET - state.quiet} hamle sonra berabere.`) : null,
   );
   return null;
 }

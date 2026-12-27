@@ -4,6 +4,7 @@
 import { el, render as draw, toast, keysIntoView, keysIntoViewOnce } from '../js/ui/dom.js';
 import { createRng, randomSeed } from '../js/lib/rng.js';
 import { nameSuffix } from '../js/lib/tr.js';
+import { focusMark, restoreFocus } from '../js/ui/a11y.js';
 
 export const meta = {
   group: 'masa',
@@ -344,16 +345,18 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       draw(info, left.length
         ? el('strong', {}, `${players[viewer]}, gemilerini yerleştir: sırada ${left[0]} kareli gemi (kalan: ${left.join(', ')})`)
         : el('strong', {}, 'Bütün gemiler yerinde. Hazırsan onayla.'));
+      const mark = focusMark(boardBox); // a ship placed (or removed) with the keyboard: the focus stays on that cell
       draw(boardBox, grid(size, (idx) => el('button', {
         type: 'button',
         class: `sea-cell ${occ.has(idx) ? 'ship' : ''}`,
-        'aria-label': cellName(idx),
+        'aria-label': `${cellName(idx)}${occ.has(idx) ? ', gemi' : ''}`, // a screen reader hears where the ships are
         disabled: !left.length && !occ.has(idx),
         onClick: () => {
           if (occ.has(idx)) { fleet = fleet.filter((s) => !s.includes(idx)); redraw(); return; } // tap a ship to remove it
           tryPlace(idx);
         },
       }), { label: 'Senin denizin' }));
+      restoreFocus(boardBox, mark);
     };
     const readyBtn = el('button', { type: 'button', class: 'btn btn-primary btn-big btn-block', style: { marginTop: '10px' }, onClick: () => sendMove({ type: 'place', secret: { fleet } }) }, 'Hazır'); // a rejected placement keeps the draft
     redraw();
@@ -405,7 +408,9 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     draw(ownBox, grid(size, (idx) => {
       const s = oppShots.get(idx);
       const cls = s ? (s.result === 'miss' ? 'miss' : oppSunkCells.has(idx) ? 'sunk' : 'hit') : (showShips && myShipCells.has(idx) ? 'ship' : '');
-      return el('span', { class: `sea-cell ${cls}`, 'aria-label': cellName(idx) }, s ? (s.result === 'miss' ? '·' : '✕') : '');
+      // a screen reader hears each cell with what the eye sees: the shots on it, the ships only while they are shown
+      const said = s ? (s.result === 'miss' ? ', ıska' : oppSunkCells.has(idx) ? ', battı' : ', vuruldu') : (showShips && myShipCells.has(idx) ? ', gemi' : '');
+      return el('span', { class: `sea-cell ${cls}`, role: 'img', 'aria-label': `${cellName(idx)}${said}` }, s ? (s.result === 'miss' ? '·' : '✕') : '');
     }, { small: true, label: 'Senin denizin' }));
   };
   drawOwn();

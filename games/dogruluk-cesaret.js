@@ -158,9 +158,10 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     const mine = !online || viewer === p;
     draw(container,
       el('div', { class: 'status-line' }, el('strong', {}, mine ? `${players[p]}, seç:` : `${players[p]} seçiyor…`)),
+      // two equal choices: neither button is styled as the one to press
       mine ? el('div', { class: 'dc-choice' },
         el('button', { type: 'button', class: 'btn btn-secondary dc-btn', onClick: () => sendMove({ type: 'pick', kind: 'truth' }) }, el('span', { class: 'dc-icon' }, '💬'), 'Doğruluk', el('span', { class: 'muted' }, '1 puan')),
-        el('button', { type: 'button', class: 'btn btn-primary dc-btn', onClick: () => sendMove({ type: 'pick', kind: 'dare' }) }, el('span', { class: 'dc-icon' }, '🔥'), 'Cesaret', el('span', { class: 'muted' }, '2 puan')),
+        el('button', { type: 'button', class: 'btn btn-secondary dc-btn', onClick: () => sendMove({ type: 'pick', kind: 'dare' }) }, el('span', { class: 'dc-icon' }, '🔥'), 'Cesaret', el('span', { class: 'muted' }, '2 puan')),
       ) : el('div', { class: 'spinner', 'aria-hidden': 'true' }),
       legend, historyView,
     );
