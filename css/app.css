@@ -560,6 +560,12 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .tile.correct { background: var(--correct-fill); border-color: var(--correct-fill); color: #fff; }
 .tile.present { background: var(--present-tile); border-color: var(--present-tile); color: var(--present-tile-fg); }
 .tile.absent { background: var(--absent); border-color: var(--absent); color: #fff; }
+/* forced colours (Windows High Contrast) drop the fills: green, yellow and grey tiles and keys all read as the
+   same empty box there, so the marks keep their own colours (a key's focus ring takes the system text colour) */
+@media (forced-colors: active) {
+  :is(.tile, .key):is(.correct, .present, .absent) { forced-color-adjust: none; }
+  .key:is(.correct, .present, .absent):focus-visible { outline-color: CanvasText; }
+}
 .tile.small { width: 32px; height: 32px; font-size: 1rem; border-width: 1px; }
 .tile-row.compact { gap: 4px; }
 .tile-row .pm { align-self: center; margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 3.2em; }
@@ -1382,6 +1388,9 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .ld-wrap { max-width: 440px; margin: 8px auto; }
 .ld-board { display: block; width: 100%; height: auto; touch-action: manipulation; }
 .ld-piece.movable, .ld-hit { cursor: pointer; }
+/* keyboard: the piece about to move. The board's viewBox is 15 units wide, so the page's 3px outline (2px off) was
+   3 squares thick around the piece and hid a quarter of the board: the piece's own ring, twice as thick, instead */
+.game-box .ld-piece:focus-visible { outline: none; stroke: var(--fg); stroke-width: 0.24; }
 .ld-die { font-size: 1.8rem; line-height: 1; margin-left: 10px; vertical-align: middle; }
 .ld-act { min-height: 56px; display: flex; flex-direction: column; justify-content: center; } /* "Zar at", the hint after the roll or nothing: one height */
 .ld-act > .hint { margin: 0; }
@@ -1394,6 +1403,12 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .hs-num { min-width: 48px; padding: 6px 8px; min-height: 52px; font-size: 1.3rem; font-weight: 700; background: var(--card); color: var(--fg); border: 2px solid var(--border); }
 .hs-num.derived { border-style: dashed; }
 .hs-num.sel { border-color: var(--primary); background: var(--secondary); box-shadow: inset 0 0 0 2px var(--primary), 0 3px 0 var(--btn-lip); } /* the ring inside, the lip kept: it does not look pressed flat */
+/* forced colours drop the fill and the inset ring, and the border turns the others' colour: the picked number gets
+   a ring of the system's selection colour inside (not its outline, which stays the focus ring) */
+@media (forced-colors: active) {
+  .hs-num.sel { position: relative; }
+  .hs-num.sel::after { content: ''; position: absolute; inset: 2px; border: 3px solid Highlight; border-radius: calc(var(--radius) - 4px); pointer-events: none; }
+}
 .hs-ops { display: flex; gap: 8px; justify-content: center; margin: 6px 0; }
 .hs-op { min-width: 56px; font-size: 1.4rem; }
 .hs-op.sel { outline: 3px solid var(--primary); outline-offset: -3px; }

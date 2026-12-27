@@ -209,8 +209,11 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     online && state.times[1 - viewer] === 'early' ? el('p', { class: 'hint' }, `${players[1 - viewer]} erken dokundu!`) : (online && state.times[1 - viewer] != null ? el('p', { class: 'hint' }, `${players[1 - viewer]} dokundu, senin dokunman bekleniyor…`) : null),
     online && state.times[viewer] != null ? el('p', { class: 'hint' }, `Senin süren: ${fmt(state.times[viewer])}. ${players[1 - viewer]} bekleniyor…`) : null,
   );
-  // two phones: "Başlat" (or the zone before this redraw) is gone from under the keyboard: it goes to the zone
-  if (online && typeof document !== 'undefined' && (!document.activeElement || document.activeElement === document.body)) zoneEls[0].focus({ preventScroll: true });
+  // two phones: "Başlat" (or the zone before this redraw) is gone from under the keyboard: it goes to the zone;
+  // so it does from the screen's title, where the shell put it when the game opened (the phone that did not press
+  // "Başlat": its Space would do nothing at green)
+  const at = typeof document !== 'undefined' ? document.activeElement : undefined;
+  if (online && at !== undefined && (!at || at === document.body || at.matches('h1.topbar-title'))) zoneEls[0].focus({ preventScroll: true });
   return () => { timers.forEach((t) => clearTimeout(t)); clearTimeout(tick); };
 }
 

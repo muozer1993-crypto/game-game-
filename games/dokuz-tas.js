@@ -207,7 +207,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
         else if (placing) { if (targets.has(i)) { kind = 'place'; action = () => sendMove({ type: 'place', point: i }); } }
         else if (selected != null && targets.has(i)) { kind = 'target'; action = () => { const from = selected; selected = null; sendMove({ type: 'move', from, to: i }); }; }
         else if (v === viewer && movable.has(i)) { kind = selected === i ? 'unpick' : 'pick'; action = () => { selected = selected === i ? null : i; redrawAt(i); }; }
-        else if (selected != null) { kind = 'unpick'; action = () => { selected = null; redrawAt(i); }; }
+        else if (selected != null) { kind = 'unpick'; action = () => { const back = selected; selected = null; redrawAt(i, back); }; }
       }
       if (action) {
         // Enter and Space play it too; the name says what stands on the point
@@ -217,11 +217,12 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     }
     return root;
   };
-  // picking a stone up redraws the board here: the keyboard stays on the same point
-  const redrawAt = (i) => {
+  // picking a stone up redraws the board here: the keyboard stays on the same point (put down by
+  // pressing a point that then has nothing to do: on the stone that was put down)
+  const redrawAt = (i, back = null) => {
     const had = typeof document !== 'undefined' && boardBox.contains(document.activeElement);
     boardBox.replaceChildren(backdrop(), drawBoard());
-    const again = had ? boardBox.querySelector(`[data-point="${i}"]`) : null;
+    const again = had ? boardBox.querySelector(`[data-point="${i}"]`) || (back != null ? boardBox.querySelector(`[data-point="${back}"]`) : null) : null;
     if (again && typeof again.focus === 'function') again.focus({ preventScroll: true });
   };
   boardBox.append(backdrop(), drawBoard());

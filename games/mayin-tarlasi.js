@@ -218,6 +218,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     // the 12×12 field bleeds into the page gutter; its columns shrink so all twelve fit a 360 px screen
     // the arrow keys walk the closed cells (see stepCell): Tab alone would cross up to 144 of them
     const onArrow = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's own shortcuts (Alt+← back) stay its own
       const at = interactive && e.target ? [...box.children].indexOf(e.target) : -1;
       const to = at < 0 ? null : stepCell(state.size, at, e.key, (k) => !box.children[k].disabled);
       if (to == null) return;

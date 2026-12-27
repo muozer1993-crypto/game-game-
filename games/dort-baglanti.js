@@ -119,6 +119,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const lineSet = new Set(state.line || []);
   // the arrow keys move the focus over the board (see arrowCell)
   const onArrow = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's own shortcuts (Alt+← back, Ctrl+Home) stay its own
     const cell = e.target && e.target.closest ? e.target.closest('.c4-cell') : null;
     const at = cell ? [...board.children].indexOf(cell) : -1;
     const to = at < 0 ? null : arrowCell(state, at, e.key);

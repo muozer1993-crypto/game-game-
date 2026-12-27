@@ -180,6 +180,9 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     const l = state.last;
     notes.push(`${players[l.player]} `, suitText(cardText(l.card), l.card.s), ` attı${l.took ? `, ${l.took} kart aldı` : ''}${l.pisti ? ` — PİŞTİ! (+${l.pisti})` : ''}.`);
   }
+  // the deal ended on a card that took nothing: the table went to the last taker (said here, under the
+  // hand: a line above the table pushed the table and the hand down for the new deal's first turn)
+  if (state.last && state.last.rest && (state.justDealt || state.over)) notes.push(' ', `Masada kalan ${state.last.rest} kart son alan ${nameSuffix(players[state.last.restTo], 'e')} gitti.`);
   if (state.dealResult && (state.justDealt || state.over)) {
     const d = state.dealResult;
     notes.push(' ', `El bitti: ${players[0]} ${d.pts[0] + d.pisti[0]} puan (${d.cards[0]} kart), ${players[1]} ${d.pts[1] + d.pisti[1]} puan (${d.cards[1]} kart).`);
@@ -190,12 +193,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   else if (acking) status = state.last && state.last.took ? (state.last.pisti ? 'PİŞTİ!' : `${state.last.took} kart aldın!`) : state.last && state.last.rest ? 'El bitti.' : 'Kart masada kaldı.';
   else if (mine) status = `Sıra sende, ${players[viewer]}: bir kart at`;
   else status = `${players[state.turn]} oynuyor…`;
-  // the deal ended on a card that took nothing: the table went to the last taker
-  const rest = state.last && state.last.rest && (state.justDealt || state.over)
-    ? el('p', { class: 'hint' }, `Masada kalan ${state.last.rest} kart son alan ${nameSuffix(players[state.last.restTo], 'e')} gitti.`) : null;
   draw(container,
     el('div', { class: 'status-line' }, el('strong', {}, status)),
-    rest,
     el('div', { class: 'c4-legend' },
       el('span', {}, `${players[0]}: ${state.scores[0]}`),
       el('span', {}, `${players[1]}: ${state.scores[1]}`),

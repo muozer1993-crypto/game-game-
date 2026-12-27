@@ -14,7 +14,8 @@ export const meta = {
   rules: [
     'Başlayan 15, diğeri 14 taş alır; bir taş gösterge olarak açılır, aynı renkte bir büyüğü okeydir (joker). Sahte okey taşları okeyin yerine geçer.',
     'Sıran gelince ortadan bir taş çekersin ya da rakibin son attığı taşı alırsın, sonra bir taş atarsın. Elini bitirmek için 14 taşın perlere (aynı renk ardışık, en az üç; 12-13-1 olur) ve serilere (aynı sayı farklı renk, üç ya da dört) ya da yedi çifte ayrılabilmeli; 15. taşı atarsın.',
-    'Normal bitiş 2 puan, çifte bitiş ya da okey atarak bitiş 4 puan. Hedef puana ulaşan kazanır; orta biterse el berabere.',
+    'Normal bitiş 2 puan, çifte bitiş ya da okey atarak bitiş 4 puan. Hedef puana ulaşan kazanır.',
+    'Orta bitince sıradaki oyuncu yalnızca rakibin son attığı taşı alıp elini bitirmeyi deneyebilir; bitiremezse (ya da ortadan çekerse) el berabere biter.',
   ].join('\n'),
   data: [],
   handoffNote: 'Taşlarını rakibin görmemeli.',
@@ -315,7 +316,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
           el('button', { type: 'button', class: 'btn btn-primary', onClick: () => sendMove({ type: 'draw', from: 'pile' }) }, `Ortadan çek (${state.deck.length})`),
           od ? el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => sendMove({ type: 'draw', from: 'discard' }) }, 'Rakibin attığını al') : null,
         ), sortBtns);
-      hintBox.textContent = state.deck.length ? 'Ortadan çek ya da rakibin attığı taşı al.' : 'Orta bitti: ortadan çekersen ya da rakibin attığıyla bitiremezsen el berabere biter.';
+      hintBox.textContent = state.deck.length ? 'Ortadan çek ya da rakibin attığı taşı al.' : 'Orta bitti: çekersen ya da rakibin attığıyla bitiremezsen el berabere biter.'; // two lines on a 320 px phone
       return;
     }
     const fin = canFinish();
