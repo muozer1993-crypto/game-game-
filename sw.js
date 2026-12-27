@@ -1,6 +1,6 @@
 // Minimal service worker: precache the app shell, serve cache-first, fall back to network.
 // Bump VERSION whenever files change so that old caches are dropped.
-const VERSION = 'v143';
+const VERSION = 'v144';
 const CACHE = `oyun-gecesi-${VERSION}`;
 const SHELL = [
   './',
@@ -18,6 +18,7 @@ const SHELL = [
   './js/lib/storage.js',
   './js/lib/sfx.js',
   './js/lib/words.js',
+  './js/lib/links.js',
   './js/lib/players.js',
   './js/lib/songs.js',
   './js/lib/deezer.js',
@@ -50,6 +51,7 @@ const SHELL = [
   './games/harf-avi.js',
   './games/kelime-turetme.js',
   './games/isim-sehir.js',
+  './games/kelimeden-kelimeye.js',
   './games/yalanci-zar.js',
   './games/zar-pokeri.js',
   './games/sekizler.js',
@@ -65,6 +67,7 @@ const SHELL = [
   './games/kelime-tahtasi.js',
   './games/tabu.js',
   './games/beni-tani.js',
+  './games/ibre.js',
   './games/dort-baglanti.js',
   './games/reversi.js',
   './games/bes-tas.js',
@@ -98,6 +101,7 @@ const SHELL = [
   './data/sarkilar.json',
   './data/common-tr.json',
   './data/words-tr.txt',
+  './data/kelime-baglari.bin',
   './icons/icon.svg',
   './img/chess/wk.svg',
   './img/chess/wq.svg',
@@ -149,6 +153,8 @@ const SHELL = [
   './tests/hex.test.js',
   './tests/kelime-turetme.test.js',
   './tests/isim-sehir.test.js',
+  './tests/kelimeden-kelimeye.test.js',
+  './tests/ibre.test.js',
   './tests/yalanci-zar.test.js',
   './tests/zar-pokeri.test.js',
   './tests/sekizler.test.js',

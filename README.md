@@ -1,6 +1,6 @@
 # Oyun Gecesi
 
-İki kişilik, Türkçe arayüzlü, telefonda rahat oynanan oyun koleksiyonu: 48 oyun (kelime, soru-cevap, zekâ ve refleks, tahta, kart/zar/taş); kartlardaki ★ ile favoriler üstte toplanır.
+İki kişilik, Türkçe arayüzlü, telefonda rahat oynanan oyun koleksiyonu: 50 oyun (kelime, soru-cevap, zekâ ve refleks, tahta, kart/zar/taş); kartlardaki ★ ile favoriler üstte toplanır.
 Düz HTML + CSS + JavaScript (ES modules); framework yok, build adımı yok, npm yok.
 Tek telefonda elden ele ya da iki telefonda oda koduyla oynanır. Ana ekrana eklenebilir
 (manifest + service worker) ve bir kez yüklendikten sonra tek telefon modu çevrimdışı çalışır.
@@ -16,9 +16,11 @@ Tek telefonda elden ele ya da iki telefonda oda koduyla oynanır. Ana ekrana ekl
 | **Harf Avı** | Aynı 4×4/5×5 harf tablosunda süreye karşı komşu harflerden kelime çıkar; ortak kelimeler puan getirmez. |
 | **Kelime Türetme** | Aynı 7–9 harften süreye karşı kelime türet; uzun kelime çok puan, ortak kelimeler puan getirmez. |
 | **İsim Şehir** | Klasik kâğıt oyunu: aynı harfle isim, şehir, hayvan, bitki, eşya (+ ülke, meslek, yemek). Farklı cevap 10, aynı 5; rakibin uydurmasına "Geçersiz". |
+| **Kelimeden Kelimeye** | İkinize de aynı iki kelime gelir; birinden öbürüne her adımda ilgili bir kelime yazarak gidersiniz, az adımda varan turu alır. Yakınlık kelime verisinden ve elle yazılmış çağrışımlardan gelir (`data/kelime-baglari.bin`). |
 | **Kelime Tahtası** | Scrabble benzeri: 11×11 tahta, katlı kareler, yedişer harf, sözlük denetimi, pas/değiştirme. Listede olmayan kelime "Yine de oyna" ile konur, tahtada işaretli kalır; oyun sonunda rakip itiraz ederse o hamlenin puanı silinir. |
 | **Tabu** | Yasaklı beş kelimeyi söylemeden anlat, eşin tahmin etsin; 370+ kart, roller her turda değişir. Telefon gösterdiği kartları hatırlar: bütün kartlar görülmeden hiçbir kelime tekrar gelmez. |
 | **Beni Ne Kadar Tanıyorsun?** | Aynı sorular ikinize; önce kendi cevabın, sonra rakibin tahmini; karşılaştırma otomatik. 170+ hazır soru + kendi sorularınız; görülmemiş sorular önce gelir. |
+| **İbre** | İki uç (Ucuz – Pahalı) arasında gizli bir yer: biri görüp tek ipucu verir, öbürü ibreyi oraya koyar. Puan ortak, kazanan yok; turnuvada kimseye puan getirmez. |
 | **Genel Kültür Düellosu** | Aynı sorular ikinize; doğru sayısı, eşitlikte hız. 490+ soruluk havuz; görülmemiş sorular önce gelir. |
 | **Doğruluk mu Cesaret mi?** | Parti klasiği: sırayla doğruluk (1) ya da cesaret (2) seç, rakibin hakem; 119+98 dostça kart (`data/dogruluk.json`), görülmemiş kartlar önce gelir, bir kez kart değiştirme. |
 | **Şarkı Süresi** | Bir şarkı gelir; ikiniz de kaç dakika sürdüğünü tahmin edersiniz (4 3 2 → 4:32), gerçeğe yakın olan turu alır. İki telefonda ikiniz aynı anda tahmin edersiniz. Normal: ad yazar; Zor: ad gizli, şarkıdan 10–30 saniye çalar (sesi olmayan şarkı çıkmaz). Varsayılan havuz **Bizi tanıyan karışım**: ilk oyunda her oyuncuya sevdiği bir sanatçı sorulur, şarkılar ikinizin bildiği sanatçıların ve benzerlerinin Deezer radyosundan gelir; Şarkıyı Bil'de kimin neyi bildiği telefonda hatırlanır ve sonraki oyunlar ona göre seçilir, yakında çalınanlar tekrar gelmez (`js/lib/taste.js`). Havuz çok seçmeli, işaretlenen kaynaklar eşit pay alır: Mustafa'nın Spotify listesi (7000 şarkı; Katatonia, Opeth, Anathema, Antimatter sık), bilinen Türkçe şarkılar (90'lar, 2000'ler), oyun başında ikinizin işaretlediği sanatçılar (yarısı birinin, yarısı öbürünün; listede olmayan bir sanatçı Deezer'dan aranıp eklenir, onun en bilinen 10/25/50 şarkısı gelir) (`data/sarkilar.json`). |

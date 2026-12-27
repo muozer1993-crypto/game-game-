@@ -17,6 +17,7 @@ js/session.js           Oyun oturumu: state tutar, hamleleri uygular, render ça
 js/lib/tr.js            Türkçe büyük/küçük harf, harf seti, ad eki (Ayşe'de)
 js/lib/syllabify.js     Kural tabanlı Türkçe heceleme
 js/lib/words.js         Kelime listesi yükleyici (büyük liste + yaygın kelimeler)
+js/lib/links.js         Kelimeden Kelimeye: kelimeler ve aralarındaki bağlar (en kısa yol, ortak kelime, ipucu)
 js/lib/songs.js         Şarkı havuzu (hazır liste / seçilen gruplar), tohumlu şarkı seçimi, şıklar
 js/lib/rng.js           Tohumlu rastgele sayı (iki cihazda aynı sonuç için)
 js/lib/storage.js       localStorage ayarları (tema, oyuncu adları, özel sorular)
@@ -31,12 +32,13 @@ js/net/transport.js     Bağlantı arayüzü (send / onMessage)
 js/net/peer.js          PeerJS adaptörü (oda kodu = peer id)
 js/version.js           Uygulama sürümü (sw.js VERSION ile birlikte artırılır; iki telefon karşılaştırır)
 games/index.js          Oyun kaydı (yeni oyun = yeni dosya + bir import satırı)
-games/*.js              48 oyun, her biri tek dosya (aşağıdaki liste)
+games/*.js              50 oyun, her biri tek dosya (aşağıdaki liste)
 data/words-tr.txt       Büyük kelime listesi (doğrulama)
 data/common-tr.json     4/5/6 harfli yaygın kelimeler (gizli kelime seçimi)
 data/questions.json     Beni Ne Kadar Tanıyorsun soru havuzu
 data/trivia.json        Genel kültür soruları
 data/tabu.json          Tabu kartları
+data/kelime-baglari.bin Kelimeden Kelimeye: 12.000 kelime, hangisinden hangisine geçilebildiği (tools/build-links.py)
 data/sarkilar.json      Şarkı oyunları: Mustafa'nın listesi (w: 1), 191 grubun ve 70 Türkçe sanatçının en bilinen şarkıları; süreler Spotify/Deezer
 data/LICENSES.md        Veri lisansları ve kaynakları
 tests/index.html        Tarayıcıda açılan test sayfası (kütüphane yok)
@@ -89,11 +91,11 @@ export default {
 - Testler: `node tests/node.mjs` (saf mantık ve veri dosyaları, 270+ test) ve `tests/index.html` (aynı testler
   tarayıcıda). Tarayıcı akış testleri geliştirme sırasında Playwright ile koşuldu (depoda değil).
 
-## Oyunlar (48)
+## Oyunlar (50)
 Faz 1: Son Hece, Gizli Kelime, Gizli Sayı, Beni Ne Kadar Tanıyorsun? (`data/questions.json`), Doğruluk mu Cesaret mi? (`data/dogruluk.json`), Şarkı Süresi ve Şarkıyı Bil (`data/sarkilar.json`).
 Faz 2: Genel Kültür Düellosu (`data/trivia.json`), Amiral Battı, Tavla, Kızma Birader, Bilanço, Domino, Dama, Mangala, Bilardo,
 Dört Bağlantı, Noktalar ve Kutular, Hafıza, XOX, Taş Kağıt Makas, Adam Asmaca, Harf Avı,
-Kelime Türetme, Kelime Tahtası, İsim Şehir, Tabu (`data/tabu.json`), Reversi, Beş Taş, Hex, Dokuz Taş,
+Kelime Türetme, Kelime Tahtası, İsim Şehir, Kelimeden Kelimeye (`data/kelime-baglari.bin`), İbre, Tabu (`data/tabu.json`), Reversi, Beş Taş, Hex, Dokuz Taş,
 Refleks, Satranç, Go, Okey (ikili), Pişti, Durak, Altmışaltı, Sekizler, Poker, Yalancı Zar, Zar Pokeri, Hesap Yarışı, Hedef Sayı, Renk Tuzağı, Hafıza Dizisi, Mayın Tarlası,
 Sudoku Düellosu — her biri `games/` altında tek dosya; `games/index.js` kaydı ve `sw.js`
 önbellek listesi. Ana menü `meta.group` ile bölümlere ayrılır (kelime / soru-cevap / zekâ ve refleks / tahta / kart-zar-taş).

@@ -36,6 +36,23 @@ edat olarak da kullanılan sonra/doğru/başka gibi kelimeler kalır). Ayrıca `
 `tools/common-exclude.txt` (özel adlar, çekimli biçimler, nadir/yabancı kelimeler, ünlemler)
 içindekiler çıkarılır. Lisans: CC BY-SA 4.0 (FrequencyWords türevi) + Apache 2.0 (zemberek).
 
+## kelime-baglari.bin (Kelimeden Kelimeye)
+
+12.000 kelime ve hangi kelimeden hangisine geçilebildiği; `tools/build-links.py` ile üretildi. Kelime
+vektörlerinin kendisi depoda yoktur, yalnız onlardan çıkarılan "birbirinin en yakın 200 kelimesinden biri"
+bilgisi vardır. Kaynaklar:
+
+- **Word Embeddings Repository for Turkish** (Turkish-Word-Embeddings, GitHub sürümü v1.0.0,
+  `fasttext-10ep-300emb.zip`): BounWebCorpus ve HuaweiCorpus üzerinde eğitilmiş fastText vektörleri.
+  Depoda lisans belirtilmemiş, atıf isteniyor.
+- **ConceptNet Numberbatch** (Türkçe kelimeler): CC BY-SA 4.0. This file includes data from ConceptNet 5,
+  which was compiled by the Commonsense Computing Initiative: https://conceptnet.io
+- Kelime listesi: emrahcom/turkce_kelimeler deposundaki yazım kılavuzu madde başları (lisans
+  belirtilmemiş); metinlerde en sık geçen 12.000'i alındı.
+- 231 kelimenin elle yazılmış çağrışımları bu proje için yazıldı (MIT).
+
+Türev dosya CC BY-SA 4.0 ile paylaşılır.
+
 ## questions.json
 
 Bu proje için yazılmış özgün sorular. Lisans: MIT (projeyle aynı).
@@ -73,3 +90,5 @@ PeerJS 1.5.5 — MIT, Copyright (c) 2015 Michelle Bu and Eric Zhang. Lisans metn
 - `dogruluk.json`: Doğruluk mu Cesaret mi? kartları, bu proje için yazıldı (MIT).
 
 - `img/chess/*.svg`: satranç taşları, Colin M.L. Burnett (Cburnett), Wikimedia Commons; 3 maddeli BSD lisansıyla kullanılıyor, tam metin `img/chess/LICENSE.txt`.
+
+- `games/ibre.js` içindeki uç çiftleri bu proje için yazıldı (MIT); oyunun kurgusu Wavelength adlı masa oyunundan esinlenir.

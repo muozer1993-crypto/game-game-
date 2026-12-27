@@ -36,6 +36,8 @@ import './hafiza-dizisi.test.js';
 import './hex.test.js';
 import './kelime-tahtasi.test.js';
 import './isim-sehir.test.js';
+import './kelimeden-kelimeye.test.js';
+import './ibre.test.js';
 import './yalanci-zar.test.js';
 import './zar-pokeri.test.js';
 import './sekizler.test.js';

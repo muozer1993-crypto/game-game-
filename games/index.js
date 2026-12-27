@@ -8,8 +8,10 @@ import harfAvi from './harf-avi.js';
 import kelimeTuretme from './kelime-turetme.js';
 import kelimeTahtasi from './kelime-tahtasi.js';
 import isimSehir from './isim-sehir.js';
+import kelimedenKelimeye from './kelimeden-kelimeye.js';
 import tabu from './tabu.js';
 import beniTani from './beni-tani.js';
+import ibre from './ibre.js';
 import dortBaglanti from './dort-baglanti.js';
 import reversi from './reversi.js';
 import besTas from './bes-tas.js';
@@ -49,7 +51,7 @@ import bilanco from './bilanco.js';
 import sarkiSuresi from './sarki-suresi.js';
 import sarkiyiBil from './sarkiyi-bil.js';
 
-export const games = [sonHece, gizliKelime, gizliSayi, adamAsmaca, harfAvi, kelimeTuretme, kelimeTahtasi, isimSehir, tabu, beniTani, genelKultur, dogrulukCesaret, sarkiSuresi, sarkiyiBil, hesapYarisi, hedefSayi, renkTuzagi, hafizaDizisi, amiralBatti, satranc, go, tavla, kizmaBirader, bilanco, dama, mangala, domino, dokuzTas, okey, pisti, durak, altmisalti, sekizler, poker, yalanciZar, zarPokeri, bilardo, dortBaglanti, besTas, hex, reversi, noktalarKutular, hafiza, mayinTarlasi, sudoku, xox, tasKagitMakas, refleks];
+export const games = [sonHece, gizliKelime, gizliSayi, adamAsmaca, harfAvi, kelimeTuretme, kelimeTahtasi, isimSehir, kelimedenKelimeye, tabu, beniTani, ibre, genelKultur, dogrulukCesaret, sarkiSuresi, sarkiyiBil, hesapYarisi, hedefSayi, renkTuzagi, hafizaDizisi, amiralBatti, satranc, go, tavla, kizmaBirader, bilanco, dama, mangala, domino, dokuzTas, okey, pisti, durak, altmisalti, sekizler, poker, yalanciZar, zarPokeri, bilardo, dortBaglanti, besTas, hex, reversi, noktalarKutular, hafiza, mayinTarlasi, sudoku, xox, tasKagitMakas, refleks];
 
 /** Menu sections, in display order. A game's meta.group picks its section. */
 export const groups = [

@@ -8,6 +8,7 @@ import { announce, liveRegion, focusMark, restoreFocus } from './ui/a11y.js';
 import { createScoreboard } from './ui/scoreboard.js';
 import { load, save, remove, keys } from './lib/storage.js';
 import { loadDictionary, loadCommonWords } from './lib/words.js';
+import { loadLinks } from './lib/links.js';
 import { randomSeed, shuffle, createRng } from './lib/rng.js';
 import { nameSuffix, capitalizeTR } from './lib/tr.js';
 import { generateRoomCode, createHost, joinRoom, normalizeRoomCode, getIceServers } from './net/peer.js';
@@ -111,6 +112,7 @@ const histories = {
   trivia: seenHistory('trivia-seen', 'trivia', 500),
   dogruluk: seenHistory('dogruluk-seen', 'dogruluk', 300),
   questions: seenHistory('questions-seen', 'questions', 300),
+  ibre: seenHistory('ibre-seen', 'ibre', 60),
 };
 
 /** Load whatever data the game declares in meta.data and return the ctx for the session. */
@@ -137,6 +139,8 @@ async function loadGameData(game) {
     ctx.dogrulukHistory = histories.dogruluk;
   }
   if (needs.includes('songs')) ctx.songs = await loadJson(SONGS_URL);
+  if (needs.includes('links')) ctx.links = await loadLinks();
+  if (needs.includes('ibre')) ctx.ibreHistory = histories.ibre;
   return ctx;
 }
 
@@ -869,13 +873,14 @@ export function showPlay(p) {
     onChange: updateScore,
     // the record is written as soon as the game is decided: leaving while the last shot still plays
     // out (Bilardo's end panel waits for the balls) must not lose it
-    onResult: (result) => bumpRecord(p.game.id, p.players, result),
+    // (a team game, İbre, has no winner to record)
+    onResult: (result) => { if (!result.together) bumpRecord(p.game.id, p.players, result); },
     onEnd: (result) => {
       playEnd(!!result.draw);
       let text;
       let resultLine; // the same words, the winner large in the game's colour (the banner's text reads as `text`)
       if (result.draw) {
-        text = 'Berabere!';
+        text = result.together ? `Birlikte ${result.together}!` : 'Berabere!';
         resultLine = el('span', { class: 'result-text' }, el('strong', { class: 'result-name' }, text));
       } else {
         const pts = Number(result.points) > 0 ? Number(result.points) : 1;
@@ -958,7 +963,7 @@ export function showPlay(p) {
           });
         }
       }
-      const shareText = `${p.game.meta.name}: ${p.players[0]} ${scores[0]} – ${scores[1]} ${p.players[1]}${result.draw ? ' (son tur berabere)' : ` (son turu ${p.players[result.winner]} aldı)`} · Oyun Gecesi ${location.origin}${location.pathname}`;
+      const shareText = `${p.game.meta.name}: ${p.players[0]} ${scores[0]} – ${scores[1]} ${p.players[1]}${result.together ? ` (birlikte ${result.together})` : result.draw ? ' (son tur berabere)' : ` (son turu ${p.players[result.winner]} aldı)`} · Oyun Gecesi ${location.origin}${location.pathname}`;
       const shareBtn = (navigator.share || (navigator.clipboard && navigator.clipboard.writeText))
         ? el('button', { type: 'button', class: 'btn btn-small linkish-btn', onClick: async () => {
           try {
