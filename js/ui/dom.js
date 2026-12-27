@@ -156,7 +156,7 @@ export function toastHost() {
  */
 function placeTop(host) {
   try {
-    const bar = document.querySelector('#app .topbar');
+    const bar = document.querySelector('#app .topbar:not(.hero-bar)'); // the menu's hero bar sits above its title
     const bottom = bar ? bar.getBoundingClientRect().bottom : 0;
     if (bottom > 0) host.style.setProperty('--toast-top', `${Math.round(bottom + 6)}px`);
     else host.style.removeProperty('--toast-top');

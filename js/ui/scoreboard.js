@@ -15,7 +15,7 @@ function firstChar(s) {
  * the default names end in ("Oyuncu 1", "Oyuncu 2"), else two letters, else 1 and 2.
  */
 export function initials(players) {
-  const names = players.map((n) => String(n || '').trim());
+  const names = players.map((n) => String(n || '').trim().normalize('NFC'));
   const one = names.map((n) => (n ? firstChar(n).toLocaleUpperCase('tr-TR') : '?'));
   if (one[0] !== one[1]) return one;
   const digits = names.map((n) => (n.match(/(\d+)$/) || [])[1]);
@@ -38,7 +38,7 @@ export function createScoreboard(opts) {
     },
       el('span', { class: 'score-avatar', 'aria-hidden': 'true' }, marks[i]),
       el('div', { class: 'score-text' },
-        el('div', { class: 'score-name' }, name, opts.self === i ? el('span', { class: 'muted' }, ' (sen)') : null),
+        el('div', { class: 'score-name' }, el('span', { class: 'score-name-text' }, name), opts.self === i ? el('span', { class: 'muted score-you' }, '\u00a0(sen)') : null),
         el('div', { class: 'score-value' }, String(opts.scores[i] ?? 0)),
       ),
     ),

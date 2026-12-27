@@ -213,6 +213,8 @@
   --accent-glow: color-mix(in srgb, var(--accent-vivid) 55%, var(--shadow-base));
   --accent-badge: color-mix(in srgb, var(--accent) var(--badge-mix), #fff); /* light in both themes: every emoji reads on it */
 }
+/* no color-mix (Safari < 16.2): the badge plain white, so a text glyph (Domino's 🂓) keeps its dark ink readable */
+@supports not (color: color-mix(in srgb, red, red)) { :root, [data-group] { --accent-badge: #fff; } }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -402,7 +404,7 @@ details.rules summary { cursor: pointer; font-weight: 600; padding: 8px 0; borde
 details.rules > summary { list-style: none; }
 details.rules > summary::-webkit-details-marker { display: none; }
 details.rules:not(.rules-card) > summary::before {
-  content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.55em 0.12em 0.15em;
+  content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.37em 0.12em 0.15em;
   border-right: 2.5px solid var(--accent-ink); border-bottom: 2.5px solid var(--accent-ink); transform: rotate(-45deg); transition: transform 150ms;
 }
 details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-0.1em) rotate(45deg); }
@@ -430,7 +432,10 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
   transition: background-color 160ms, color 160ms;
 }
 .score-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.15; }
-.score-name { font-size: 0.82rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-name { font-size: 0.82rem; font-weight: 600; color: var(--muted); display: flex; min-width: 0; white-space: nowrap; }
+.score-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.score-you { flex: none; } /* "(sen)" is never cut: the name gives way first */
+.score-cell.p1 .score-name { justify-content: flex-end; }
 .score-value { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.12; font-variant-numeric: tabular-nums; }
 .score-cell.active { background: var(--accent-tint); border-color: var(--accent-line); }
 .score-cell.active .score-avatar { background: var(--accent); color: var(--on-accent); }
@@ -1600,7 +1605,8 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
 .hero .theme-pick:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
-.hero :focus-visible, .hero .theme-pick:focus-within { outline-color: #fff; }
+.hero :focus-visible { outline-color: #fff; }
+.hero .theme-pick:focus-within { outline-color: #fff; } /* apart: an older Safari drops a list with :focus-visible in it */
 .hero .theme-pick:has(.select:focus-visible) { outline-color: #fff; } /* (a rule of its own: a browser without :has drops only this one) */
 .hero-deco { display: flex; justify-content: center; gap: 8px; min-width: 0; overflow: hidden; font-size: 1.4rem; line-height: 1.3; }
 .hero-deco span { display: inline-block; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
@@ -1659,6 +1665,8 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
   -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-right: 4px; cursor: pointer; border-radius: 50%;
   background: var(--muted) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M7.5 7.5l7 7m0-7l-7 7' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / 22px 22px no-repeat;
 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .search-field .input::-webkit-search-cancel-button { background-color: var(--input-border); } }
+:root[data-theme="dark"] .search-field .input::-webkit-search-cancel-button { background-color: var(--input-border); } /* white x 4.7:1 */
 .search-none { margin: 12px 0 0; padding: 18px 14px; text-align: center; border: 2px dashed var(--border); border-radius: 18px; }
 
 /* each category: a coloured title with its badge, then its tiles two to a row */
@@ -1758,14 +1766,20 @@ details.rules-card .rules-body { padding-bottom: 4px; }
 /* "Başla" (and "Turnuvayı başlat") in a bar that stays at the bottom of the screen; at the end of the page
    it rests below the last card, so it never covers a field */
 .action-bar {
-  position: sticky; bottom: 0; z-index: 5;
   margin: 24px calc(-1 * var(--gutter)) 0; padding: 10px var(--gutter) calc(12px + env(safe-area-inset-bottom));
   background: var(--bg);
 }
-.action-bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+/* it sticks only where :has is known: the page's bottom padding and the room kept free below a focused
+   field depend on it (an older browser shows the bar at the end of the page, as before) */
+@supports selector(:has(*)) {
+  .action-bar { position: sticky; bottom: 0; z-index: 5; }
+  .action-bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+}
 #app:has(> .action-bar) { padding-bottom: 0; }
 body:has(.action-bar) { padding-bottom: 0; }
-:root:has(.action-bar) { scroll-padding-bottom: 96px; } /* a field reached with Tab scrolls clear of the bar */
+:root:has(.action-bar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); } /* a field reached with Tab scrolls clear of the bar */
+/* a message at the bottom (the new-version note, "Bağlantı yeniden kuruldu") sits above the bar, not on "Başla" */
+:root:has(.action-bar) .toast:not(.top), :root:has(.action-bar) .toast-spot { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
 /* ---- two phones */
 .online-card .cat-title { font-size: 1.15rem; }
@@ -1856,6 +1870,8 @@ body:has(.action-bar) { padding-bottom: 0; }
 .end-actions { flex-wrap: nowrap; }
 .end-actions > * { flex: 1 1 0; min-width: 0; }
 .end-actions > span.muted { align-self: center; text-align: center; }
+.end-actions.end-stack { flex-wrap: wrap; } /* "Sonraki oyun: Beni Ne Kadar Tanıyorsun?" above "Lobiye dön" */
+.end-actions.end-stack > * { flex-basis: 100%; }
 .emoji-btn { box-shadow: 0 2px 0 var(--btn-lip); touch-action: manipulation; }
 .emoji-btn:active { background: var(--accent-tint); box-shadow: none; transform: translateY(2px); }
 .fav-btn:active { background: var(--accent-soft); }
@@ -1877,7 +1893,7 @@ body:has(.action-bar) { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .game-card-wrap > .game-card:hover, .mode-card:hover { transform: none; }
   .btn, .input, .select, .game-card-wrap > .game-card, .mode-card, details.rules-card > summary::after, .field-toggle input[type="checkbox"], .field-toggle input[type="checkbox"]::before,
-  details.rules > summary::before, .rules-open, .score-cell, .score-avatar { transition: none; }
+  details.rules:not(.rules-card) > summary::before, .rules-open, .score-cell, .score-avatar { transition: none; }
   .result-emoji { animation: none; }
   .toast, .toast.top { transition: opacity 150ms; transform: translateX(-50%); } /* fades in place, no slide */
   .game-card-wrap > .game-card:active, .mode-card:active, .rules-open:active, .emoji-btn:active, .hero .theme-pick:active, .footer .linkish:active, .footer a:active { transform: none; }

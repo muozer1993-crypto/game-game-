@@ -882,7 +882,7 @@ export function showPlay(p) {
         const gaveUp = result.gaveUp === 0 || result.gaveUp === 1 ? `${p.players[result.gaveUp]} pes etti: ` : '';
         text = `${gaveUp}${p.players[result.winner]} kazandı!${pts > 1 ? ` (+${pts} puan)` : ''}`;
         resultLine = el('span', { class: 'result-text' },
-          gaveUp ? el('span', { class: 'result-pre' }, gaveUp) : null,
+          gaveUp ? [el('span', { class: 'result-pre' }, gaveUp.trim()), ' '] : null,
           el('strong', { class: 'result-name' }, p.players[result.winner]), ' kazandı!',
           pts > 1 ? el('span', { class: 'result-pts' }, ` (+${pts} puan)`) : null);
       }
@@ -913,8 +913,10 @@ export function showPlay(p) {
         el('span', { class: 'tally-step' }, `Turnuva ${tally.index}/${tally.total}:`), ' ',
         el('span', { class: 'tally-names' }, `${p.players[0]} `, el('span', { class: 'tally-score' }, `${tally.wins[0]} – ${tally.wins[1]}`), ` ${p.players[1]}`)) : null;
       let again;
+      let stack = false; // a long first button ("Sonraki oyun: …", the guest's waiting line) gets the row to itself
       if (t) {
         const last = t.index >= t.ids.length;
+        stack = !last;
         const nextGame = last ? null : findGame(t.ids[t.index]);
         again = el('button', {
           type: 'button', class: 'btn btn-primary btn-big',
@@ -929,6 +931,7 @@ export function showPlay(p) {
           },
         }, last ? 'Turnuva sonucu' : `Sonraki oyun: ${nextGame ? nextGame.meta.name : '?'}`);
       } else if (isOnline && p.self === 1 && online.tournament) {
+        stack = !(tally && tally.index >= tally.total);
         again = el('span', { class: 'muted' }, tally && tally.index >= tally.total ? 'Turnuva bitti.' : `${online.players ? online.players[0] : 'Odayı kuran'} sonraki oyunu başlatacak…`);
       } else {
         // end-pair: "Yeni tur" and the button beside it keep equal widths, whatever the first one says
@@ -964,7 +967,7 @@ export function showPlay(p) {
       render(actions,
         el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, result.draw ? '🤝' : '🏆'), resultLine, tallyLine),
         guestResults ? tournamentSummary(tally.wins, guestResults, p.players) : null,
-        el('div', { class: 'row end-actions' }, again, el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: exit }, isOnline ? 'Lobiye dön' : 'Ana menü')),
+        el('div', { class: `row end-actions${stack ? ' end-stack' : ''}` }, again, el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: exit }, isOnline ? 'Lobiye dön' : 'Ana menü')),
         shareBtn ? el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '6px' } }, shareBtn) : null,
       );
       // a game can end on a quick tap (Refleks): that tap must not also press a button that appears under the finger
@@ -1013,21 +1016,29 @@ function showReaction(e, name) {
   reactionTimer = setTimeout(() => box.classList.remove('show'), 1600);
 }
 
+let rulesOverlay = null; // the open rules sheet (made inert under "Bağlantı koptu")
 function showRulesOverlay(game) {
   if (closeRules) closeRules(); // one window at a time
   const opener = document.activeElement;
   const close = () => {
-    if (closeRules === close) closeRules = null;
+    if (closeRules === close) { closeRules = null; rulesOverlay = null; }
     overlay.remove();
     if (!reconnectOverlay) app.inert = false;
     window.removeEventListener('keydown', onKey, true);
     if (opener && opener.focus) opener.focus({ preventScroll: true }); // the "?" may sit half off screen: no scroll on close
   };
   const onKey = (e) => {
+    if (reconnectOverlay) return; // "Bağlantı koptu" is on top: its keys are its own
     // Swallow keys while the dialog is open (the game keyboard listens on window too).
     e.stopPropagation();
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (body.contains(document.activeElement)) return; // the body scrolls by itself
+    const page = body.clientHeight * 0.85;
+    const by = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page }[e.key];
+    if (by) { e.preventDefault(); body.scrollBy({ top: by }); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); body.scrollTo({ top: e.key === 'Home' ? 0 : body.scrollHeight }); }
   };
+  const body = el('div', { class: 'sheet-body' }, rulesBody(game));
   const okBtn = el('button', { type: 'button', class: 'btn btn-primary btn-block', onClick: close }, 'Tamam');
   // a sheet: the title and a × at the top, "Tamam" at the bottom, both always on screen; the rules scroll between them
   const overlay = el('div', { class: 'overlay', onClick: (e) => { if (e.target === overlay) close(); } },
@@ -1035,7 +1046,7 @@ function showRulesOverlay(game) {
       el('div', { class: 'sheet-head' },
         el('h2', {}, `${game.meta.name} — Kurallar`),
         el('button', { type: 'button', class: 'btn btn-icon sheet-close', 'aria-label': 'Kapat', onClick: close }, '×')),
-      el('div', { class: 'sheet-body' }, rulesBody(game)),
+      body,
       el('div', { class: 'sheet-foot' }, okBtn),
     ),
   );
@@ -1045,6 +1056,7 @@ function showRulesOverlay(game) {
   app.inert = true;
   document.body.append(overlay);
   closeRules = close;
+  rulesOverlay = overlay;
   okBtn.focus({ preventScroll: true }); // the button sits below long rules: focusing it must not scroll the title away
 }
 
@@ -1326,6 +1338,7 @@ function showReconnect() {
   reconnectMark = focusMark(app);
   if (reconnectFocus && reconnectFocus.blur) reconnectFocus.blur();
   app.inert = true;
+  if (rulesOverlay) rulesOverlay.inert = true;
   window.addEventListener('keydown', reconnectKeys, true);
   const status = el('p', { class: 'muted', style: { minHeight: '1.4em' } }, 'Bağlantı koptu.');
   announce('Bağlantı koptu. Yeniden bağlanılıyor.'); // screen readers hear why the game stopped
@@ -1387,13 +1400,16 @@ const choosingScreen = () => currentScreen.startsWith('setup-') || currentScreen
 function closeReconnect() {
   clockPause.end();
   app.inert = !!closeRules; // the rules window may still be open over the screen
+  const rulesBack = rulesOverlay && reconnectOverlay && rulesOverlay.inert;
+  if (rulesOverlay) rulesOverlay.inert = false;
 
   window.removeEventListener('keydown', reconnectKeys, true);
   if (reconnectOverlay) {
     reconnectOverlay.remove(); reconnectOverlay = null;
     // back to the field being typed in, if the screen still shows it (a replayed move may have redrawn it)
     const back = reconnectFocus && (reconnectFocus.isConnected ? reconnectFocus : reconnectFocus.id && document.getElementById(reconnectFocus.id));
-    if (back && back.focus) back.focus({ preventScroll: true });
+    if (rulesBack) { const ok = rulesOverlay.querySelector('.sheet-foot .btn'); if (ok) ok.focus({ preventScroll: true }); }
+    else if (back && back.focus) back.focus({ preventScroll: true });
     else if (reconnectMark) restoreFocus(app, reconnectMark); // the same cell or key, else the turn line
   }
   reconnectFocus = null;
