@@ -163,6 +163,37 @@ function placeTop(host) {
   } catch { /* no layout (tests) */ }
 }
 
+/**
+ * A message at the bottom keeps clear of a "Başla" bar (setup, tournament): when the bar's button lies
+ * where the message would sit (the bar stuck at the bottom of the screen, or resting there under a short
+ * page's last card), the message goes just above the bar; else it keeps its place at the bottom.
+ */
+function clearOfBar(host, spot) {
+  try {
+    host.style.removeProperty('--toast-bottom');
+    spot.style.removeProperty('--toast-bottom');
+    const bar = document.querySelector('#app .action-bar');
+    if (!bar) return;
+    const low = spot.getBoundingClientRect().top; // the message's lower edge at its usual place
+    const high = low - host.offsetHeight;
+    const hit = [...bar.querySelectorAll('button')].some((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < low && r.bottom > high; });
+    if (!hit) return;
+    const lift = `${Math.round(document.documentElement.clientHeight - bar.getBoundingClientRect().top + 8)}px`;
+    host.style.setProperty('--toast-bottom', lift);
+    spot.style.setProperty('--toast-bottom', lift);
+  } catch { /* no layout (tests) */ }
+}
+
+/** A new screen is drawn under a message at the bottom: it looks again for a "Başla" bar there. */
+export function keepToastClear() {
+  if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') return;
+  requestAnimationFrame(() => {
+    const host = document.getElementById('toast');
+    const spot = document.getElementById('toast-spot');
+    if (host && spot && host.classList.contains('show')) clearOfBar(host, spot);
+  });
+}
+
 /** Short non-blocking message at the bottom of the screen (or the top, see below). */
 export function toast(message, { duration = 2200, kind = '', top } = {}) {
   const host = toastHost();
@@ -177,6 +208,7 @@ export function toast(message, { duration = 2200, kind = '', top } = {}) {
   // wrong entry is fixed with ⌫ or GİR right there, and the message must not hide them)
   const auto = top === undefined && kind === 'error';
   host.textContent = message;
+  clearOfBar(host, spot); // (before the look below: an error there is judged where it will really sit)
   let place = (auto ? coversControls(host, spot) : top) ? ' top' : '';
   if (place) placeTop(host);
   host.className = `toast show ${kind}${place}`.replace(/\s+/g, ' ').trim();
@@ -185,9 +217,11 @@ export function toast(message, { duration = 2200, kind = '', top } = {}) {
   toastTimer = setTimeout(() => { host.className = host.classList.contains('top') ? 'toast top' : 'toast'; }, duration);
   // a caller often shows the message and then draws the next screen ("Bağlantı koptu", then the
   // menu): before that screen is painted, look again at what it has at the bottom
-  if (auto && typeof requestAnimationFrame === 'function') {
+  if (typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => {
       if (seq !== toastSeq || !host.classList.contains('show')) return;
+      clearOfBar(host, spot);
+      if (!auto) return;
       const now = coversControls(host, spot) ? ' top' : '';
       if (now) placeTop(host); // the next screen's title bar may sit elsewhere
       if (now !== place) { place = now; host.classList.toggle('top', !!now); }

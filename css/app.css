@@ -931,7 +931,7 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  bottom: var(--toast-bottom, calc(24px + env(safe-area-inset-bottom))); /* above a "Başla" bar in its way (js/ui/dom.js) */
   transform: translateX(-50%) translateY(20px);
   background: var(--fg);
   color: var(--bg);
@@ -954,7 +954,7 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .toast.top { top: var(--toast-top, calc(12px + env(safe-area-inset-top))); bottom: auto; transform: translateX(-50%) translateY(-20px); }
 .toast.top.show { transform: translateX(-50%) translateY(0); }
 /* marks where the toast's lower edge sits (js/ui/dom.js measures what a toast there would cover) */
-.toast-spot { position: fixed; left: 0; bottom: calc(24px + env(safe-area-inset-bottom)); width: 0; height: 0; visibility: hidden; pointer-events: none; }
+.toast-spot { position: fixed; left: 0; bottom: var(--toast-bottom, calc(24px + env(safe-area-inset-bottom))); width: 0; height: 0; visibility: hidden; pointer-events: none; }
 
 /* reveal */
 .reveal { text-align: center; margin: 10px 0; }
@@ -1778,8 +1778,6 @@ details.rules-card .rules-body { padding-bottom: 4px; }
 #app:has(> .action-bar) { padding-bottom: 0; }
 body:has(.action-bar) { padding-bottom: 0; }
 :root:has(.action-bar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); } /* a field reached with Tab scrolls clear of the bar */
-/* a message at the bottom (the new-version note, "Bağlantı yeniden kuruldu") sits above the bar, not on "Başla" */
-:root:has(.action-bar) .toast:not(.top), :root:has(.action-bar) .toast-spot { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
 /* ---- two phones */
 .online-card .cat-title { font-size: 1.15rem; }

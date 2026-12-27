@@ -2,7 +2,7 @@
 import { games, groups, findGame } from '../games/index.js';
 import { APP_VERSION } from './version.js';
 import { Session, ADVANCE_GUARD_MS } from './session.js';
-import { el, render, clear, toast, toastHost, liftToast, armAfter } from './ui/dom.js';
+import { el, render, clear, toast, toastHost, liftToast, keepToastClear, armAfter } from './ui/dom.js';
 import { clockPause } from './ui/timer.js';
 import { announce, liveRegion, focusMark, restoreFocus } from './ui/a11y.js';
 import { createScoreboard } from './ui/scoreboard.js';
@@ -158,6 +158,7 @@ function setScreen(name, cleanupFn) {
   if (group) document.documentElement.dataset.group = group;
   else delete document.documentElement.dataset.group;
   app.dataset.screen = name.startsWith('setup-') ? 'setup' : name; // css: the screen's own gutters on a narrow phone
+  keepToastClear(); // a message still up keeps clear of the new screen's "Başla" bar
   if (location.hash !== `#${name}`) {
     // The history holds at most two entries: the menu and the current screen. Screens reached
     // from another screen replace that entry, so an evening of rounds never piles up stale
@@ -1032,6 +1033,7 @@ function showRulesOverlay(game) {
     // Swallow keys while the dialog is open (the game keyboard listens on window too).
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // the browser's own shortcuts (Alt+Home, Ctrl+PageDown) stay its own
     if (body.contains(document.activeElement)) return; // the body scrolls by itself
     const page = body.clientHeight * 0.85;
     const by = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page }[e.key];
