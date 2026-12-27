@@ -31,6 +31,8 @@
   --correct-text: #2e7d32; /* green as small text on the page background (dark themes need a lighter one) */
   --present: #9a6700;
   --present-fill: #9a6700; /* a fill under white text (dark themes need a darker one) */
+  --present-tile: #e2b714; /* Gizli Kelime's "sarı" (right letter, wrong place): yellow under dark text, 8.9:1 */
+  --present-tile-fg: #1d1a2c;
   --correct-fill: #2e7d32;
   --p-red-text: #c62828; /* the red, blue and yellow players' colours as text on the page */
   --p-blue-text: #2f62e8;
@@ -93,6 +95,7 @@
     --correct-text: #5cb862;
     --present: #a8761a;
     --present-fill: #8f6414; /* white text on it: 5.2:1 */
+    --present-tile: #c9a227; /* dark text on it: 7.0:1 */
     --correct-fill: #2a7a30;
     --p-red-text: #ff6b6b;
     --p-blue-text: #7aa2ff;
@@ -149,6 +152,7 @@
   --correct-text: #5cb862;
   --present: #a8761a;
   --present-fill: #8f6414; /* white text on it: 5.2:1 */
+  --present-tile: #c9a227; /* dark text on it: 7.0:1 */
   --correct-fill: #2a7a30;
   --p-red-text: #ff6b6b;
   --p-blue-text: #7aa2ff;
@@ -432,15 +436,18 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
   transition: background-color 160ms, color 160ms;
 }
 .score-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.15; }
-.score-name { font-size: 0.82rem; font-weight: 600; color: var(--muted); display: flex; min-width: 0; white-space: nowrap; }
-.score-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.score-you { flex: none; } /* "(sen)" is never cut: the name gives way first */
-.score-cell.p1 .score-name { justify-content: flex-end; }
+.score-name { font-size: 0.82rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* two phones: "SEN" by your own score (never cut, the name keeps its line) */
+.score-you {
+  display: inline-block; vertical-align: 0.32em; margin-left: 6px; padding: 2px 6px; border-radius: 999px;
+  font-family: var(--font-body); font-size: 0.64rem; font-weight: 800; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent-ink); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.score-cell.p1 .score-you { margin-left: 0; margin-right: 6px; }
 .score-value { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.12; font-variant-numeric: tabular-nums; }
 .score-cell.active { background: var(--accent-tint); border-color: var(--accent-line); }
 .score-cell.active .score-avatar { background: var(--accent); color: var(--on-accent); }
 .score-cell.active .score-name { color: var(--fg); font-weight: 800; }
-.score-cell.active .score-name .muted { color: var(--muted); }
 .score-sep { color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
 @media (max-width: 359px) {
   .score-cell { gap: 6px; padding-right: 8px; }
@@ -526,7 +533,7 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .key:active { box-shadow: none; background: var(--accent-tint); }
 .key-wide { flex: 1.6 1 0; max-width: 72px; font-size: 0.85rem; }
 .key.correct { background: var(--correct-fill); color: #fff; }
-.key.present { background: var(--present-fill); color: #fff; }
+.key.present { background: var(--present-tile); color: var(--present-tile-fg); }
 .key.absent { background: var(--key-absent); color: var(--key-absent-fg); }
 .key.correct, .key.present, .key.absent { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22); }
 .keyboard.disabled .key { opacity: 0.5; pointer-events: none; }
@@ -551,8 +558,14 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 }
 .tile.filled { border-color: var(--muted); }
 .tile.correct { background: var(--correct-fill); border-color: var(--correct-fill); color: #fff; }
-.tile.present { background: var(--present-fill); border-color: var(--present-fill); color: #fff; }
+.tile.present { background: var(--present-tile); border-color: var(--present-tile); color: var(--present-tile-fg); }
 .tile.absent { background: var(--absent); border-color: var(--absent); color: #fff; }
+/* forced colours (Windows High Contrast) drop the fills: green, yellow and grey tiles and keys all read as the
+   same empty box there, so the marks keep their own colours (a key's focus ring takes the system text colour) */
+@media (forced-colors: active) {
+  :is(.tile, .key):is(.correct, .present, .absent) { forced-color-adjust: none; }
+  .key:is(.correct, .present, .absent):focus-visible { outline-color: CanvasText; }
+}
 .tile.small { width: 32px; height: 32px; font-size: 1rem; border-width: 1px; }
 .tile-row.compact { gap: 4px; }
 .tile-row .pm { align-self: center; margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 3.2em; }
@@ -690,7 +703,8 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .tv-off { background: #6d4c41; border: 0; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 4px 0; color: #fff; font-weight: 800; cursor: pointer; }
 .tv-off.target { outline: 3px solid #81c784; }
 .tv-off:disabled { cursor: default; }
-.tv-off-count { font-size: 0.9rem; }
+.tv-off-count { font-size: 0.9rem; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tv-off-count > .key-dot { margin: 0; } /* whose count it is: the owner's checker colour above the number */
 .tv-off-count.p0 { color: #fafafa; }
 .tv-off-count.p1 { color: #b0bec5; }
 .tv-dice { text-align: center; font-size: 2rem; line-height: 1; margin: 4px 0; white-space: nowrap; overflow: hidden; } /* one line: the board below stays put */
@@ -974,6 +988,12 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
   .tile { width: 42px; height: 42px; font-size: 1.2rem; }
   .key { height: 48px; font-size: 0.9rem; }
 }
+@media (max-width: 340px) {
+  /* a long row beside its "+n −m" (six letters: 336px, or five and the ? mark: 316px) is wider than the
+     288px a 320px phone has: that row's tiles shrink there instead of running off the screen */
+  .tile-row.with-pm .tile:not(.small):first-child:nth-last-child(n+7),
+  .tile-row.with-pm .tile:not(.small):first-child:nth-last-child(n+7) ~ .tile:not(.small) { width: 33px; height: 33px; font-size: 1rem; }
+}
 
 /* ---- Adam Asmaca */
 .hm-gallows { width: 110px; height: 128px; display: block; margin: 2px auto; color: var(--fg); }
@@ -1193,6 +1213,9 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .gm-cell .stone { width: 84%; height: 84%; border-radius: 50%; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .gm-cell.last .stone { outline: 2px solid var(--primary); outline-offset: -2px; }
 .gm-cell.win { background: #ffd54f; }
+/* keyboard focus: a dark ring inside the cell in both themes (the wood is light in both: the text-colour ring
+   outside the cell was 1.4:1 on it in the dark theme, and the next cells covered its right and bottom sides) */
+.game-box .gm-cell:focus-visible { outline: 3px solid #1d1a2c; outline-offset: -3px; }
 
 /* ---- Renk Tuzağı */
 /* a dark slate card in both themes: all four inks (yellow too) read on it; yellow on white was 1.4:1 */
@@ -1239,13 +1262,26 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .kb-letter { display: inline-flex; align-items: baseline; line-height: 1; }
 .kb-letter sub, .kb-tile sub { font-size: 0.5em; font-weight: 600; margin-left: 1px; vertical-align: baseline; line-height: 1; }
 .kb-rack { display: flex; justify-content: center; gap: 4px; margin: 6px 0; flex-wrap: wrap; } /* 7 × 40px + 6 × 4px = 304px fits a 360px phone */
-.kb-tile { width: 40px; height: 48px; border: 0; border-radius: 8px; background: #f6e2a8; color: #1b1d24; font-weight: 800; font-size: 1.2rem; cursor: pointer; touch-action: manipulation; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
+/* a 320px phone has 288px: the tiles narrow a little there, so the seven stay on one row */
+.kb-tile { width: min(40px, calc((100% - 6 * 4px) / 7)); height: 48px; border: 0; border-radius: 8px; background: #f6e2a8; color: #1b1d24; font-weight: 800; font-size: 1.2rem; cursor: pointer; touch-action: manipulation; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
 .kb-tile.sel { outline: 3px solid var(--primary); transform: translateY(-4px); }
 .kb-tile.used, .kb-tile:disabled { opacity: 0.35; }
 .kb-tile.swap { outline: 3px solid var(--danger); }
 :root[data-theme="dark"] .kb-cell:not(.filled):not(.l2):not(.l3):not(.w2):not(.w3) { background: var(--secondary); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .kb-cell:not(.filled):not(.l2):not(.l3):not(.w2):not(.w3) { background: var(--secondary); }
+}
+/* dark themes: the premium squares in deep tints (the light pastels glared on the dark board); the 3× ones
+   stay the stronger colour, their labels 6.6:1 or more */
+:root[data-theme="dark"] .kb-cell.l2:not(.filled) { background: #1e3a5f; color: #a9cff5; }
+:root[data-theme="dark"] .kb-cell.l3:not(.filled) { background: #24548f; color: #e3f0ff; }
+:root[data-theme="dark"] .kb-cell.w2:not(.filled) { background: #5c2533; color: #f7b9bf; }
+:root[data-theme="dark"] .kb-cell.w3:not(.filled) { background: #8c2f33; color: #ffe0e0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kb-cell.l2:not(.filled) { background: #1e3a5f; color: #a9cff5; }
+  :root:not([data-theme="light"]) .kb-cell.l3:not(.filled) { background: #24548f; color: #e3f0ff; }
+  :root:not([data-theme="light"]) .kb-cell.w2:not(.filled) { background: #5c2533; color: #f7b9bf; }
+  :root:not([data-theme="light"]) .kb-cell.w3:not(.filled) { background: #8c2f33; color: #ffe0e0; }
 }
 
 .search-field { margin: 0 0 10px; }
@@ -1352,6 +1388,9 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .ld-wrap { max-width: 440px; margin: 8px auto; }
 .ld-board { display: block; width: 100%; height: auto; touch-action: manipulation; }
 .ld-piece.movable, .ld-hit { cursor: pointer; }
+/* keyboard: the piece about to move. The board's viewBox is 15 units wide, so the page's 3px outline (2px off) was
+   3 squares thick around the piece and hid a quarter of the board: the piece's own ring, twice as thick, instead */
+.game-box .ld-piece:focus-visible { outline: none; stroke: var(--fg); stroke-width: 0.24; }
 .ld-die { font-size: 1.8rem; line-height: 1; margin-left: 10px; vertical-align: middle; }
 .ld-act { min-height: 56px; display: flex; flex-direction: column; justify-content: center; } /* "Zar at", the hint after the roll or nothing: one height */
 .ld-act > .hint { margin: 0; }
@@ -1363,7 +1402,13 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .hs-pool { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; } /* 6 × 48px + 5 × 6px fits 328px */
 .hs-num { min-width: 48px; padding: 6px 8px; min-height: 52px; font-size: 1.3rem; font-weight: 700; background: var(--card); color: var(--fg); border: 2px solid var(--border); }
 .hs-num.derived { border-style: dashed; }
-.hs-num.sel { border-color: var(--primary); background: var(--secondary); box-shadow: inset 0 0 0 2px var(--primary); }
+.hs-num.sel { border-color: var(--primary); background: var(--secondary); box-shadow: inset 0 0 0 2px var(--primary), 0 3px 0 var(--btn-lip); } /* the ring inside, the lip kept: it does not look pressed flat */
+/* forced colours drop the fill and the inset ring, and the border turns the others' colour: the picked number gets
+   a ring of the system's selection colour inside (not its outline, which stays the focus ring) */
+@media (forced-colors: active) {
+  .hs-num.sel { position: relative; }
+  .hs-num.sel::after { content: ''; position: absolute; inset: 2px; border: 3px solid Highlight; border-radius: calc(var(--radius) - 4px); pointer-events: none; }
+}
 .hs-ops { display: flex; gap: 8px; justify-content: center; margin: 6px 0; }
 .hs-op { min-width: 56px; font-size: 1.4rem; }
 .hs-op.sel { outline: 3px solid var(--primary); outline-offset: -3px; }
@@ -1418,7 +1463,8 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
 .go-board { display: block; width: 100%; height: auto; touch-action: manipulation; }
 .go-cell.free { cursor: pointer; }
 .go-cell:focus { outline: none; }
-.go-cell:focus-visible { fill: color-mix(in srgb, var(--primary) 35%, transparent); stroke: var(--primary); stroke-width: 0.08; }
+.go-cell:focus-visible { fill: rgba(31, 95, 214, 0.35); stroke: #1f5fd6; stroke-width: 0.08; } /* the light theme's blue in both themes:
+   the wood is light in both, and the dark theme's light blue ring was 1.3:1 on it */
 
 /* ---- Altmışaltı */
 .ss-table { display: flex; justify-content: space-around; gap: 8px; padding: 8px 6px; margin: 6px 0; }
@@ -1870,6 +1916,9 @@ body:has(.action-bar) { padding-bottom: 0; }
 .end-actions > span.muted { align-self: center; text-align: center; }
 .end-actions.end-stack { flex-wrap: wrap; } /* "Sonraki oyun: Beni Ne Kadar Tanıyorsun?" above "Lobiye dön" */
 .end-actions.end-stack > * { flex-basis: 100%; }
+/* "Turnuva sonucu" / "Yeni turnuva" with "Ana menü": side by side while each label fits on one line, else stacked */
+.end-actions.end-long { flex-wrap: wrap; }
+.end-actions.end-long > * { flex: 1 1 0; min-width: max-content; }
 .emoji-btn { box-shadow: 0 2px 0 var(--btn-lip); touch-action: manipulation; }
 .emoji-btn:active { background: var(--accent-tint); box-shadow: none; transform: translateY(2px); }
 .fav-btn:active { background: var(--accent-soft); }
@@ -1920,7 +1969,10 @@ body:has(.action-bar) { padding-bottom: 0; }
 .game-box :is(.ok-tile.sel, .kb-tile.sel):focus-visible { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15), 0 0 0 6px var(--fg); }
 .game-box :is(.pcard.sel, .dm-tile.sel):focus-visible { box-shadow: 0 0 0 6px var(--fg); }
 .game-box .options .btn.selected:focus-visible { box-shadow: 0 0 0 6px var(--fg); }
-.game-box :is(.yz-face.selected, .hs-op.sel):focus-visible { outline-color: var(--primary); box-shadow: 0 0 0 3px var(--fg); }
+.game-box .hs-op.sel:focus-visible { outline-color: var(--primary); box-shadow: 0 3px 0 var(--btn-lip), 0 0 0 2px var(--bg), 0 0 0 5px var(--fg); } /* (as Yalancı Zar's face below: the lip stays) */
+/* Yalancı Zar: the picked face keeps its lip, and the focus ring stands 2px off it as on the other faces
+   (the pick stays an outline: forced colours drop box shadows) */
+.game-box .yz-face.selected:focus-visible { outline-color: var(--primary); box-shadow: 0 3px 0 var(--btn-lip), 0 0 0 2px var(--bg), 0 0 0 5px var(--fg); }
 /* Dört Bağlantı: the board is painted in the category colour, the ring on it is the text colour on it */
 .game-box .c4-cell:focus-visible { outline-color: var(--on-accent); }
 /* red / blue (and red / yellow) games: whose turn it is is lit in that player's own colour, not the
@@ -1964,3 +2016,7 @@ body:has(.action-bar) { padding-bottom: 0; }
 .status-line.one.sh-turn { flex-direction: row; align-items: center; justify-content: center; gap: 10px; }
 .status-line.one.sh-turn > :first-child { min-width: 0; }
 .status-line.one.sh-turn > .btn { flex: none; }
+
+/* v143: the red suits named in the card games' messages (Pişti, Altmışaltı, Sekizler) are red as on the cards:
+   the players' red text colour, readable on the page in both themes */
+.suit-red { color: var(--p-red-text); }

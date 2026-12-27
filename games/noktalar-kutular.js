@@ -141,6 +141,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
 
   let status;
   if (state.over) status = state.scores[0] === state.scores[1] ? 'Berabere.' : `${players[state.scores[0] > state.scores[1] ? 0 : 1]} daha çok kutu aldı!`;
+  // the last line closed a box (its owner is on turn again): say so, or the line reads as before the move
+  else if (state.last && state[state.last.kind][state.last.index] === state.turn) status = mine ? `Kutu senin, ${players[viewer]}! Bir çizgi daha çek` : `${players[state.turn]} kutuyu aldı, yine oynuyor…`;
   else status = mine ? `Sıra sende, ${players[viewer]}: bir çizgi çek` : `${players[state.turn]} düşünüyor…`;
   draw(container,
     el('div', { class: 'status-line two' }, el('strong', {}, status)),

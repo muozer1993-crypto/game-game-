@@ -210,9 +210,11 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       const vetoed = entry.vetoes[p][c];
       const same = pts[0][c] === 5;
       const canVeto = !!ans && (online ? p === opp : true);
+      // an answer that does not start with the round's letter scores 0: say why, not just "0 puan"
+      const offLetter = !!answerKey(ans) && !answerKey(ans).startsWith(letter);
       return el('div', { class: `is-cell ${vetoed ? 'vetoed' : ''} ${same ? 'same' : ''}` },
         el('span', { class: 'is-ans' }, ans || '—'),
-        el('span', { class: 'is-pts' }, vetoed ? 'geçersiz · 0' : `${pts[p][c]} puan${same ? ' (aynı)' : ''}`),
+        el('span', { class: 'is-pts' }, vetoed ? 'geçersiz · 0' : offLetter ? `${upperTR(letter)} ile başlamıyor · 0` : `${pts[p][c]} puan${same ? ' (aynı)' : ''}`),
         canVeto ? el('button', { type: 'button', class: 'btn btn-small is-veto', onClick: () => sendMove({ type: 'veto', target: p, category: c, on: !vetoed }) }, vetoed ? 'Geçerli say' : 'Geçersiz') : null,
       );
     };

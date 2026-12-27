@@ -2,6 +2,7 @@
 // take the pile; taking a single card with a match is "pişti". First to 151 points wins.
 import { el, render as draw, armAfter } from '../js/ui/dom.js';
 import { createRng, shuffle } from '../js/lib/rng.js';
+import { nameSuffix } from '../js/lib/tr.js';
 
 export const meta = {
   group: 'kart',
@@ -34,6 +35,8 @@ function fail(msg) {
 }
 
 export const cardText = (c) => `${RANK_TEXT[c.r] || c.r}${SUITS[c.s]}`;
+/** A card or suit named in a message: hearts and diamonds in red, as on the cards (suit 1 ♥, 2 ♦). */
+export const suitText = (text, s) => el('span', { class: s === 1 || s === 2 ? 'suit-red' : null }, text);
 
 function makeDeck(seed) {
   const cards = [];
@@ -122,7 +125,11 @@ export function applyMove(state, player, move, ctx = {}) {
       next = { ...next, hands: [deck.splice(0, 4), deck.splice(0, 4)], deck };
     } else {
       // end of the deal: leftover table cards go to the last taker
-      if (lastTaker != null && table.length) { captured[lastTaker].push(...table); next = { ...next, table: [], captured }; }
+      if (lastTaker != null && table.length) {
+        // said on the screen: the card just played (and any under it) did not stay on the table
+        last = { ...last, rest: table.length, restTo: lastTaker };
+        captured[lastTaker].push(...table); next = { ...next, table: [], captured, last };
+      }
       const pts = dealPoints(next.captured);
       const scores = [state.scores[0] + pts[0] + pistiPoints[0], state.scores[1] + pts[1] + pistiPoints[1]];
       next = { ...next, scores, dealResult: { pts, pisti: pistiPoints.slice(), cards: [next.captured[0].length, next.captured[1].length] } };
@@ -171,16 +178,19 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const notes = [];
   if (state.last) {
     const l = state.last;
-    notes.push(`${players[l.player]} ${cardText(l.card)} attı${l.took ? `, ${l.took} kart aldı` : ''}${l.pisti ? ` — PİŞTİ! (+${l.pisti})` : ''}.`);
+    notes.push(`${players[l.player]} `, suitText(cardText(l.card), l.card.s), ` attı${l.took ? `, ${l.took} kart aldı` : ''}${l.pisti ? ` — PİŞTİ! (+${l.pisti})` : ''}.`);
   }
+  // the deal ended on a card that took nothing: the table went to the last taker (said here, under the
+  // hand: a line above the table pushed the table and the hand down for the new deal's first turn)
+  if (state.last && state.last.rest && (state.justDealt || state.over)) notes.push(' ', `Masada kalan ${state.last.rest} kart son alan ${nameSuffix(players[state.last.restTo], 'e')} gitti.`);
   if (state.dealResult && (state.justDealt || state.over)) {
     const d = state.dealResult;
-    notes.push(`El bitti: ${players[0]} ${d.pts[0] + d.pisti[0]} puan (${d.cards[0]} kart), ${players[1]} ${d.pts[1] + d.pisti[1]} puan (${d.cards[1]} kart).`);
+    notes.push(' ', `El bitti: ${players[0]} ${d.pts[0] + d.pisti[0]} puan (${d.cards[0]} kart), ${players[1]} ${d.pts[1] + d.pisti[1]} puan (${d.cards[1]} kart).`);
   }
   const acking = !state.over && state.pendingAck === viewer;
   let status;
   if (state.over) status = `${players[state.winner]} ${state.target} puana ulaştı!`;
-  else if (acking) status = state.last && state.last.took ? (state.last.pisti ? 'PİŞTİ!' : `${state.last.took} kart aldın!`) : 'Kart masada kaldı.';
+  else if (acking) status = state.last && state.last.took ? (state.last.pisti ? 'PİŞTİ!' : `${state.last.took} kart aldın!`) : state.last && state.last.rest ? 'El bitti.' : 'Kart masada kaldı.';
   else if (mine) status = `Sıra sende, ${players[viewer]}: bir kart at`;
   else status = `${players[state.turn]} oynuyor…`;
   draw(container,
@@ -200,7 +210,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     tableView,
     el('div', { class: 'col-title active' }, `Senin elin (aldığın ${state.captured[viewer].length} kart)`),
     acking ? null : handView,
-    notes.length ? el('p', { class: 'hint' }, notes.join(' ')) : null,
+    notes.length ? el('p', { class: 'hint' }, notes) : null,
     // it comes up where the played card was: a double tap must not skip what the player took
     acking ? armAfter(el('button', { type: 'button', class: 'btn btn-primary btn-big btn-block', onClick: () => sendMove({ type: 'ack' }) }, 'Tamam, telefonu ver')) : null,
   );

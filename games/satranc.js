@@ -2,6 +2,7 @@
 // insufficient material, fifty-move rule and threefold repetition.
 import { el, render as draw, keysIntoViewOnce } from '../js/ui/dom.js';
 import { nameSuffix } from '../js/lib/tr.js';
+import { focusMark, restoreFocus } from '../js/ui/a11y.js';
 
 export const meta = {
   group: 'masa',
@@ -393,7 +394,9 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
           selected = canPick && selected !== i ? i : null;
           pendingPromo = null;
           drawPromo();
+          const mark = focusMark(boardBox); // a piece picked with the keyboard keeps the focus (as in dama.js)
           boardBox.replaceChildren(drawBoard());
+          restoreFocus(boardBox, mark);
           drawStatus(); // ": nereye?" while a piece is picked
         },
       }, pieceCanvasCell(p, dark)));

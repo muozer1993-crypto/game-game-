@@ -2,8 +2,9 @@ import { test, assert } from './runner.js';
 import mem, { flipNews } from '../games/hafiza.js';
 import { wordLabel, guessNews } from '../games/adam-asmaca.js';
 import { feedbackWords } from '../games/gizli-kelime.js';
-import c4, { landing } from '../games/dort-baglanti.js';
+import c4, { landing, arrowCell } from '../games/dort-baglanti.js';
 import { stepSelection, keyDigit } from '../games/sudoku.js';
+import { cellLabel } from '../games/harf-avi.js';
 
 test('hafıza: açılan kart, eşleşme ve eşleşmeme sözle söylenir; aynı tahta ikinci kez söylenmez', () => {
   let s = mem.setup({ seed: 3, size: 12 });
@@ -57,6 +58,21 @@ test('dört bağlantı: taşın düştüğü yer sözle (sütun, alttan sıra)',
   assert.equal(landing(s), '3. sütun, alttan 2. sıra');
 });
 
+test('dört bağlantı: oklar sütun seçtirir, kenarda durur; Home / End ilk ve son sütun', () => {
+  const s = c4.setup({ seed: 0 });
+  const at = (r, c) => r * s.cols + c;
+  assert.equal(arrowCell(s, at(0, 3), 'ArrowRight'), at(0, 4));
+  assert.equal(arrowCell(s, at(0, 3), 'ArrowLeft'), at(0, 2));
+  assert.equal(arrowCell(s, at(0, 3), 'ArrowDown'), at(1, 3));
+  assert.equal(arrowCell(s, at(0, 3), 'ArrowUp'), at(0, 3)); // the top edge stops it
+  assert.equal(arrowCell(s, at(2, 6), 'ArrowRight'), at(2, 6)); // the right edge too
+  assert.equal(arrowCell(s, at(5, 0), 'ArrowDown'), at(5, 0));
+  assert.equal(arrowCell(s, at(4, 5), 'Home'), at(4, 0));
+  assert.equal(arrowCell(s, at(4, 1), 'End'), at(4, 6));
+  assert.equal(arrowCell(s, at(4, 1), 'a'), null);
+  assert.equal(arrowCell(s, at(4, 1), 'Enter'), null);
+});
+
 test('sudoku: oklar seçimi açık karelerde gezdirir, rakam tuşları yazar ve siler', () => {
   const givens = new Array(81).fill(0);
   givens[1] = 5; givens[2] = 3; // two given digits on the top row
@@ -73,4 +89,13 @@ test('sudoku: oklar seçimi açık karelerde gezdirir, rakam tuşları yazar ve 
   assert.equal(keyDigit('Delete'), 0);
   assert.equal(keyDigit('a'), null);
   assert.equal(keyDigit('Enter'), null);
+});
+
+test('harf avı: tablodaki harf yeriyle söylenir (aynı harfli iki kare ayrılır)', () => {
+  const cells = ['k', 'a', 'l', 'e', 'm', 'a', 'l', 'a', 'z', 'i', 'ö', 'ş', 'ç', 'j', 'p', 'v'];
+  assert.equal(cellLabel(cells, 4, 0), 'K, 1. satır 1. sütun');
+  assert.equal(cellLabel(cells, 4, 5), 'A, 2. satır 2. sütun');
+  assert.equal(cellLabel(cells, 4, 7), 'A, 2. satır 4. sütun');
+  assert.equal(cellLabel(cells, 4, 9), 'İ, 3. satır 2. sütun');
+  assert.equal(cellLabel(['a'].concat(new Array(24).fill('e')), 5, 24), 'E, 5. satır 5. sütun');
 });

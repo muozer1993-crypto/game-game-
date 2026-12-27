@@ -5,7 +5,7 @@ import { el, render as draw, keysIntoView } from '../js/ui/dom.js';
 import { nextButton } from '../js/ui/next.js';
 import { createRng, shuffle } from '../js/lib/rng.js';
 import { nameSuffix } from '../js/lib/tr.js';
-import { SUITS, cardText } from './pisti.js';
+import { SUITS, cardText, suitText } from './pisti.js';
 
 export const meta = {
   group: 'kart',
@@ -183,7 +183,7 @@ export function render(state, viewer, container, sendMove, ctx = {}, redraw = fa
   drafts.set(key, draft);
   const stockEmpty = !state.deck.length && state.pile.length < 2;
   const table = el('div', { class: 'ce-table' },
-    el('div', { class: 'ce-pile' }, cardEl(top), state.suit !== top.s ? el('span', { class: 'ce-want' }, `İstenen: ${SUITS[state.suit]} ${SUIT_NAME[state.suit]}`) : null),
+    el('div', { class: 'ce-pile' }, cardEl(top), state.suit !== top.s ? el('span', { class: 'ce-want' }, 'İstenen: ', suitText(`${SUITS[state.suit]} ${SUIT_NAME[state.suit]}`, state.suit)) : null),
     el('div', { class: 'ce-deck' }, el('span', { class: 'pcard back' }, state.deck.length ? String(state.deck.length) : '0'), el('span', { class: 'muted' }, 'deste')),
   );
   const oppRow = el('p', { class: 'hint' }, `${players[opp]}: ${state.hands[opp].length} kart`);
@@ -202,7 +202,7 @@ export function render(state, viewer, container, sendMove, ctx = {}, redraw = fa
   const handEl = el('div', { class: 'ce-hand' }, hand.map((c, i) => cardEl(c, {
     button: true, disabled: !canPlay(state, c), sel: pending === i,
     onClick: () => {
-      if (c.r === 8) { draft.eight = pending === i ? null : i; rerender(); return; }
+      if (c.r === 8) { draft.eight = pending === i ? null : i; rerender(draft.eight != null ? '.ce-suit' : `.ce-hand [aria-label="${cardText(c)}"]`); return; }
       sendMove({ type: 'play', card: i });
     },
   })));
@@ -211,7 +211,8 @@ export function render(state, viewer, container, sendMove, ctx = {}, redraw = fa
     onClick: () => sendMove({ type: 'play', card: pending, suit: k }),
   }, s))) : null;
   const hint = pending != null ? 'Sekizi atmak için rengi seç.' : anyPlayable ? 'Uyan bir karta dokun.' : state.drew ? 'Çektiğin kart da uymuyor: pas geç.' : stockEmpty ? 'Deste bitti: pas geç.' : 'Uyan kartın yok: desteden çek.';
-  const rerender = () => render(state, viewer, container, sendMove, ctx, true); // the eight's suit row shown or hidden
+  // the eight's suit row shown or hidden; the keyboard goes on from the row that came up
+  const rerender = (focus) => { render(state, viewer, container, sendMove, ctx, true); const t = focus && container.querySelector(focus); if (t) t.focus({ preventScroll: true }); };
   const actionRow = el('div', { class: 'row', style: { justifyContent: 'center', gap: '8px' } },
     el('button', { type: 'button', class: 'btn btn-primary', disabled: state.drew || stockEmpty, onClick: () => sendMove({ type: 'draw' }) }, 'Kart çek'),
     el('button', { type: 'button', class: 'btn btn-secondary', disabled: !(state.drew || stockEmpty), onClick: () => sendMove({ type: 'pass' }) }, 'Pas'),

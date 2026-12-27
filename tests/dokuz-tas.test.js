@@ -1,5 +1,5 @@
 import { test, assert } from './runner.js';
-import game, { legalMoves, inMill, removable, count, ADJ, MILLS } from '../games/dokuz-tas.js';
+import game, { legalMoves, inMill, removable, count, ADJ, MILLS, DRAW_QUIET } from '../games/dokuz-tas.js';
 
 const place = (s, p, i) => game.applyMove(s, p, { type: 'place', point: i });
 
@@ -99,4 +99,35 @@ test('dokuz taş: sürme, komşuluk, uçma, kilitlenme ve iki taş kalınca kayb
   assert.equal(c.reason, 'pieces');
   assert.deepEqual(game.getResult(c), { winner: 0 });
   assert.throws(() => game.applyMove(c, 1, { type: 'move', from: 6, to: 7 }), 'Oyun bitti');
+});
+
+test('dokuz taş: taşlar sürülürken art arda 40 hamle üçlü olmazsa berabere; üçlü sayacı sıfırlar', () => {
+  // three stones each, flying: two careful players could shuffle for ever
+  let s = { ...game.setup({ seed: 0 }), hand: [0, 0], points: Array(24).fill(null), turn: 0 };
+  for (const i of [0, 4, 23]) s.points[i] = 0;
+  for (const i of [2, 9, 16]) s.points[i] = 1;
+  // player 0 flies 23 <-> 20 and player 1 flies 16 <-> 17: never a mill
+  const hops = [[23, 20], [16, 17], [20, 23], [17, 16]];
+  for (let k = 0; k < DRAW_QUIET - 1; k++) {
+    const [from, to] = hops[k % 4];
+    s = game.applyMove(s, s.turn, { type: 'move', from, to });
+    assert.equal(s.over, false, `still on after ${k + 1} moves`);
+  }
+  assert.equal(s.quiet, DRAW_QUIET - 1);
+  const [from, to] = hops[(DRAW_QUIET - 1) % 4];
+  s = game.applyMove(s, s.turn, { type: 'move', from, to });
+  assert.equal(s.over, true);
+  assert.deepEqual(game.getResult(s), { draw: true });
+  assert.equal(game.getTurn(s), null);
+  // a mill puts the count back to zero
+  let m = { ...game.setup({ seed: 0 }), hand: [0, 0], points: Array(24).fill(null), turn: 0, quiet: 30 };
+  for (const i of [0, 1, 14]) m.points[i] = 0; // 14 -> 2 closes 0-1-2
+  for (const i of [9, 16, 19]) m.points[i] = 1;
+  m = game.applyMove(m, 0, { type: 'move', from: 14, to: 2 });
+  assert.equal(m.mustRemove, true);
+  assert.equal(m.quiet, 0);
+  // placing never counts
+  let p = game.setup({ seed: 0 });
+  p = game.applyMove(p, 0, { type: 'place', point: 0 });
+  assert.equal(p.quiet, 0);
 });

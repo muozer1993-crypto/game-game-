@@ -6,6 +6,7 @@ import { diceOnce } from '../js/lib/sfx.js';
 import { randomSeed } from '../js/lib/rng.js';
 import { nameSuffix } from '../js/lib/tr.js';
 import { discCanvas, keyDot, triangleCanvas } from '../js/ui/paint.js';
+import { focusMark, restoreFocus } from '../js/ui/a11y.js';
 
 export const meta = {
   group: 'masa',
@@ -246,6 +247,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const boardBox = el('div', { class: 'tv-board' });
   const info = el('div', { class: 'status-line two' }); // "Sıra sende, <long name>: zar at" may wrap: the board stays put
 
+  // a checker picked (or put back) with the keyboard keeps the focus, as in dama.js
+  const redrawBoard = () => { const mark = focusMark(boardBox); drawBoard(); restoreFocus(boardBox, mark); };
   const drawBoard = () => {
     const targets = new Map(); // board index|'off' -> step for the selected source
     if (selected !== null) for (const s of legal) if (s.from === selected) targets.set(s.to, s);
@@ -265,12 +268,14 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
         type: 'button',
         class: `tv-point ${top ? 'top' : 'bottom'} ${d % 2 ? 'odd' : 'even'} ${isSource ? 'source' : ''} ${isTarget ? 'target' : ''} ${selected === i ? 'selected' : ''}`,
         style: { gridColumn: String(colOf(d)) },
-        'aria-label': `${i + 1}. hane${cnt ? `, ${players[owner]} ${cnt} pul` : ''}`,
+        // a screen reader hears what the board shows: the picked checker and where it can go
+        'aria-label': `${i + 1}. hane${cnt ? `, ${players[owner]}: ${cnt} pul` : ''}${selected === i ? ', seçili' : ''}${isTarget ? ', gidilebilir' : ''}`,
+        'aria-pressed': selected === i ? 'true' : null,
         disabled: !mine || !(isSource || isTarget),
         onClick: () => {
           if (isTarget) { sendMove({ type: 'step', from: selected === -1 ? 'bar' : selected, die: targets.get(i).die }); return; }
           selected = selected === i ? null : i;
-          drawBoard();
+          redrawBoard();
         },
       }, triangleCanvas(selected === i ? '#ffb300' : isTarget ? '#81c784' : isSource ? '#ffe082' : d % 2 ? '#a1887f' : '#d7ccc8', top, 'tv-tri'), el('span', { class: 'tv-stack' }, checkers));
     };
@@ -287,8 +292,9 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       class: `tv-bar ${barSource ? 'source' : ''} ${selected === -1 ? 'selected' : ''}`,
       style: { gridColumn: '7', gridRow: '1 / span 2' },
       disabled: !mine || !barSource,
-      'aria-label': `Bar: ${players[0]} ${state.bar[0]}, ${players[1]} ${state.bar[1]}`,
-      onClick: () => { selected = selected === -1 ? null : -1; drawBoard(); },
+      'aria-label': `Bar: ${players[0]} ${state.bar[0]}, ${players[1]} ${state.bar[1]}${selected === -1 ? ', seçili' : ''}`,
+      'aria-pressed': selected === -1 ? 'true' : null,
+      onClick: () => { selected = selected === -1 ? null : -1; redrawBoard(); },
     },
       el('span', { class: 'tv-stack' }, Array.from({ length: Math.min(state.bar[0], 5) }, (_, k) => checker(0, k === 4 && state.bar[0] > 5 ? String(state.bar[0]) : ''))),
       el('span', { class: 'tv-stack' }, Array.from({ length: Math.min(state.bar[1], 5) }, (_, k) => checker(1, k === 4 && state.bar[1] > 5 ? String(state.bar[1]) : ''))),
@@ -303,7 +309,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       onClick: () => { if (offTarget) sendMove({ type: 'step', from: selected === -1 ? 'bar' : selected, die: targets.get('off').die }); },
     },
     // each count sits beside its owner's home: the top home is the opponent's on the shown side
-    ...(flip ? [0, 1] : [1, 0]).map((q) => el('span', { class: `tv-off-count p${q}` }, String(state.off[q]))));
+    // (with a dot in the owner's checker colour: both numbers are light on the brown tray)
+    ...(flip ? [0, 1] : [1, 0]).map((q) => el('span', { class: `tv-off-count p${q}` }, keyDot(CHECKER[q]), String(state.off[q]))));
     draw(boardBox, cells, bar, offTray);
   };
 

@@ -4,6 +4,7 @@
 import { el, render as draw } from '../js/ui/dom.js';
 import { discCanvas, keyDot, fillCanvas } from '../js/ui/paint.js';
 import { focusMark, restoreFocus } from '../js/ui/a11y.js';
+import { nameSuffix } from '../js/lib/tr.js';
 
 export const meta = {
   group: 'masa',
@@ -161,13 +162,14 @@ export function applyMove(state, player, move) {
   let next = { ...state, cells, turn: 1 - player, last: legal.path, quiet };
   const mine = countPieces(cells, player);
   const theirs = countPieces(cells, 1 - player);
-  if (theirs.total === 0) return { ...next, over: true, winner: player };
+  // winReason: the status line says why the game stopped (pieces are still on the board in two of them)
+  if (theirs.total === 0) return { ...next, over: true, winner: player, winReason: 'pieces' };
   const replies = legalMoves(next, 1 - player);
-  if (!replies.length) return { ...next, over: true, winner: player };
+  if (!replies.length) return { ...next, over: true, winner: player, winReason: 'blocked' };
   // a lone man against a king loses, unless that man can capture right now
   if (!replies.some((m) => m.captured.length)) {
-    if (theirs.total === 1 && theirs.kings === 0 && mine.kings >= 1) return { ...next, over: true, winner: player };
-    if (mine.total === 1 && mine.kings === 0 && theirs.kings >= 1) return { ...next, over: true, winner: 1 - player };
+    if (theirs.total === 1 && theirs.kings === 0 && mine.kings >= 1) return { ...next, over: true, winner: player, winReason: 'lone' };
+    if (mine.total === 1 && mine.kings === 0 && theirs.kings >= 1) return { ...next, over: true, winner: 1 - player, winReason: 'lone' };
     // one king each: nobody can force a win
     if (mine.total === 1 && theirs.total === 1 && mine.kings === 1 && theirs.kings === 1) return { ...next, over: true, winner: null };
   }
@@ -246,7 +248,9 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   const a = countPieces(state.cells, 0);
   const b = countPieces(state.cells, 1);
   let status;
-  if (state.over) status = state.winner == null ? (state.drawReason === 'quiet' ? `Berabere: ${QUIET_DRAW / 2}'er hamledir yalnız damalar oynuyor, alma yok.` : 'Berabere: birer dama kaldı.') : `${players[state.winner]} kazandı!`;
+  const loser = state.winner == null ? null : players[1 - state.winner];
+  const why = { pieces: `${nameSuffix(loser, 'in')} taşı kalmadı`, blocked: `${nameSuffix(loser, 'in')} hamlesi kalmadı`, lone: 'tek taşa karşı dama' }[state.winReason];
+  if (state.over) status = state.winner == null ? (state.drawReason === 'quiet' ? `Berabere: ${QUIET_DRAW / 2}'er hamledir yalnız damalar oynuyor, alma yok.` : 'Berabere: birer dama kaldı.') : `${players[state.winner]} kazandı${why ? `: ${why}.` : '!'}`;
   else if (mine) status = moves.some((m) => m.captured.length) ? `Sıra sende, ${players[viewer]}: alma zorunlu!` : `Sıra sende, ${players[viewer]}: taşı seç`;
   else status = `${players[state.turn]} düşünüyor…`;
   draw(container,

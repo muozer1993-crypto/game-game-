@@ -180,6 +180,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     type: 'button', class: `rf-zone ${online ? 'single' : ''} ${p === 0 && !online ? 'flip' : ''}`,
     'aria-label': `${players[p]} dokunma alanı`,
     onPointerdown: (e) => { e.preventDefault(); tap(p); },
+    // the keyboard taps too (Space or Enter on the zone); a held key is no new tap
+    onKeydown: (e) => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) tap(p); },
   }, el('span', { class: 'rf-name' }, players[p]), el('span', { class: 'rf-text' }, 'Bekle…')));
   const setGo = () => {
     zoneEls.forEach((z) => { z.classList.add('go'); z.querySelector('.rf-text').textContent = 'ŞİMDİ!'; });
@@ -207,6 +209,11 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     online && state.times[1 - viewer] === 'early' ? el('p', { class: 'hint' }, `${players[1 - viewer]} erken dokundu!`) : (online && state.times[1 - viewer] != null ? el('p', { class: 'hint' }, `${players[1 - viewer]} dokundu, senin dokunman bekleniyor…`) : null),
     online && state.times[viewer] != null ? el('p', { class: 'hint' }, `Senin süren: ${fmt(state.times[viewer])}. ${players[1 - viewer]} bekleniyor…`) : null,
   );
+  // two phones: "Başlat" (or the zone before this redraw) is gone from under the keyboard: it goes to the zone;
+  // so it does from the screen's title, where the shell put it when the game opened (the phone that did not press
+  // "Başlat": its Space would do nothing at green)
+  const at = typeof document !== 'undefined' ? document.activeElement : undefined;
+  if (online && at !== undefined && (!at || at === document.body || at.matches('h1.topbar-title'))) zoneEls[0].focus({ preventScroll: true });
   return () => { timers.forEach((t) => clearTimeout(t)); clearTimeout(tick); };
 }
 

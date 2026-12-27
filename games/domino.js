@@ -204,21 +204,22 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     return null;
   }
   const playable = hasPlay(hand, state.line);
-  const rerender = () => render(state, viewer, container, sendMove, ctx);
+  // an in-game redraw (the side buttons shown or hidden): the keyboard goes on from the row that came up
+  const rerender = (focus) => { render(state, viewer, container, sendMove, ctx); const t = focus && container.querySelector(focus); if (t) t.focus({ preventScroll: true }); };
   const handView = el('div', { class: 'dm-hand' }, hand.map((t) => tileEl(t, {
     button: true, sel: draft.sel === t.id, disabled: !canPlay(t, state.line),
     onClick: () => {
       const sides = sidesFor(t, state.line);
       if (sides.length === 1 || !e || e[0] === e[1]) { sendMove({ type: 'play', tile: t.id, side: sides[0] }); return; }
       draft.sel = draft.sel === t.id ? null : t.id;
-      rerender();
+      rerender(draft.sel != null ? '.dm-side' : `.dm-hand [aria-label="${t.a}-${t.b}"]`);
     },
   })));
   const selTile = hand.find((t) => t.id === draft.sel);
   const sideBtns = selTile ? el('div', { class: 'row', style: { justifyContent: 'center', gap: '8px' } },
     el('span', { class: 'muted' }, `${selTile.a}-${selTile.b}: `),
-    el('button', { type: 'button', class: 'btn btn-primary', onClick: () => sendMove({ type: 'play', tile: selTile.id, side: 'L' }) }, e ? `◀ Sola (${e[0]})` : '◀ Sola'),
-    el('button', { type: 'button', class: 'btn btn-primary', onClick: () => sendMove({ type: 'play', tile: selTile.id, side: 'R' }) }, e ? `Sağa (${e[1]}) ▶` : 'Sağa ▶'),
+    el('button', { type: 'button', class: 'btn btn-primary dm-side', onClick: () => sendMove({ type: 'play', tile: selTile.id, side: 'L' }) }, e ? `◀ Sola (${e[0]})` : '◀ Sola'),
+    el('button', { type: 'button', class: 'btn btn-primary dm-side', onClick: () => sendMove({ type: 'play', tile: selTile.id, side: 'R' }) }, e ? `Sağa (${e[1]}) ▶` : 'Sağa ▶'),
   ) : null;
   draw(container,
     el('div', { class: 'status-line' }, el('strong', {}, `${players[viewer]}, sıra sende`)),

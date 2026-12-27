@@ -85,6 +85,19 @@ export function flood(size, numbers, revealed, i) {
   return out;
 }
 
+/**
+ * The cell an arrow key takes the keyboard to from cell `i`: the next closed cell in that direction
+ * (an opened one is passed over, the edge stops it), `i` itself if there is none; null for other keys.
+ */
+export function stepCell(size, i, key, closed) {
+  const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key];
+  if (!d) return null;
+  for (let r = Math.floor(i / size) + d[0], c = (i % size) + d[1]; r >= 0 && r < size && c >= 0 && c < size; r += d[0], c += d[1]) {
+    if (closed(r * size + c)) return r * size + c;
+  }
+  return i;
+}
+
 export function setup(options = {}, ctx = {}) {
   const size = [8, 9, 12].includes(Number(options.size)) ? Number(options.size) : 9;
   const seconds = [0, 120, 180, 300].includes(Number(options.seconds)) ? Number(options.seconds) : 180;
@@ -203,7 +216,16 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
     const revealed = new Set(x.revealed);
     const flags = new Set(x.flags);
     // the 12×12 field bleeds into the page gutter; its columns shrink so all twelve fit a 360 px screen
-    const box = el('div', { class: `ms-grid ${state.size === 12 ? 'dense' : ''}`, style: { gridTemplateColumns: `repeat(${state.size}, minmax(0, 1fr))` } }); // all columns fit a 360 px screen
+    // the arrow keys walk the closed cells (see stepCell): Tab alone would cross up to 144 of them
+    const onArrow = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's own shortcuts (Alt+← back) stay its own
+      const at = interactive && e.target ? [...box.children].indexOf(e.target) : -1;
+      const to = at < 0 ? null : stepCell(state.size, at, e.key, (k) => !box.children[k].disabled);
+      if (to == null) return;
+      e.preventDefault();
+      box.children[to].focus();
+    };
+    const box = el('div', { class: `ms-grid ${state.size === 12 ? 'dense' : ''}`, style: { gridTemplateColumns: `repeat(${state.size}, minmax(0, 1fr))` }, onKeydown: onArrow }); // all columns fit a 360 px screen
     for (let i = 0; i < state.size * state.size; i++) {
       const n = state.numbers[i];
       const open = revealed.has(i);

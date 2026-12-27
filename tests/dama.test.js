@@ -118,3 +118,27 @@ test('dama: çoklu almada dama geldiği yöne geri dönemez (90° dönebilir); y
   r = game.applyMove({ ...r, quiet: 30 }, 0, { type: 'move', from: 4 * N + 4, path: [3 * N + 4] });
   assert.equal(r.quiet, 0);
 });
+
+test('dama: oyun bitince nedeni durumda (taşı kalmadı, hamlesi kalmadı, tek taşa karşı dama) ve durum satırında', () => {
+  // lone man against a king
+  let l = empty(); put(l, 0, 0, 0, true); put(l, 7, 7, 1); l.turn = 0;
+  l = game.applyMove(l, 0, { type: 'move', from: 0, path: [1] });
+  assert.equal(l.winReason, 'lone');
+  // the last enemy piece captured
+  let s = empty(); put(s, 4, 4, 0); put(s, 3, 4, 1); put(s, 0, 0, 0, true);
+  const m = legalMoves(s).find((x) => x.captured.length);
+  s = game.applyMove(s, 0, { type: 'move', from: m.from, path: m.path.slice(1) });
+  assert.equal(s.winReason, 'pieces');
+  // blocked: player 1's man at (5,0) is walled in (it moves down): (6,0) and (7,0), (5,1) and (5,2) are player 0's,
+  // and none of player 0's pieces can take it; after player 0's quiet move player 1 has no move
+  let b = empty(); put(b, 5, 0, 1); put(b, 6, 0, 0); put(b, 7, 0, 0); put(b, 5, 1, 0); put(b, 5, 2, 0); put(b, 4, 0, 0);
+  b = game.applyMove(b, 0, { type: 'move', from: 4 * N + 0, path: [3 * N + 0] });
+  assert.equal(b.over, true);
+  assert.equal(b.winner, 0);
+  assert.equal(b.winReason, 'blocked');
+  if (typeof document !== 'undefined') {
+    const box = document.createElement('div');
+    game.render(l, 0, box, () => {}, { players: ['Ayşe', 'Mehmet'] });
+    assert.ok(box.textContent.includes('Ayşe kazandı: tek taşa karşı dama.'), box.textContent);
+  }
+});

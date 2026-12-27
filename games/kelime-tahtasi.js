@@ -6,6 +6,7 @@ import { upperTR, nameSuffix } from '../js/lib/tr.js';
 import { toggled, carried, checkObjection } from '../js/lib/objections.js';
 import { unlistedMark, objectionList } from '../js/ui/disputes.js';
 import { nextButton } from '../js/ui/next.js';
+import { focusMark, restoreFocus } from '../js/ui/a11y.js';
 
 export const meta = {
   group: 'kelime',
@@ -321,6 +322,8 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
   };
 
   const redraw = () => {
+    // the keyboard (and a screen reader) stays on the tile or square just pressed: both are drawn anew
+    const marks = [focusMark(boardBox), focusMark(rackBox)];
     const pending = new Map(draft.tiles.map((t) => [t.cell, t]));
     const lastSet = new Set(state.last);
     const board = el('div', { class: 'kb-board', role: 'group', 'aria-label': 'Kelime tahtası' });
@@ -343,11 +346,14 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       }, letter ? el('span', { class: 'kb-letter' }, upperTR(letter), el('sub', {}, VALUES[letter])) : (prem ? el('span', { class: 'kb-prem' }, i === CENTER ? '★' : prem === 'W3' ? '3×K' : prem === 'W2' ? '2×K' : prem === 'L3' ? '3×H' : '2×H') : null)));
     }
     boardBox.replaceChildren(board);
+    restoreFocus(boardBox, marks[0]);
     const rackEl = el('div', { class: 'kb-rack' }, rack.map((l, k) => el('button', {
       type: 'button',
       class: `kb-tile ${draft.selected === k ? 'sel' : ''} ${draft.tiles.some((t) => t.rackIndex === k) ? 'used' : ''} ${draft.exchange && draft.exchange.has(k) ? 'swap' : ''}`,
       disabled: !mine || draft.tiles.some((t) => t.rackIndex === k),
       'aria-label': `${upperTR(l)} ${VALUES[l]} puan`,
+      // screen readers: the picked tile (or the ones marked for an exchange); the eye sees it raised
+      'aria-pressed': draft.selected === k || (draft.exchange && draft.exchange.has(k)) ? 'true' : null,
       onClick: () => {
         if (draft.exchange) { if (draft.exchange.has(k)) draft.exchange.delete(k); else draft.exchange.add(k); redraw(); return; }
         draft.selected = draft.selected === k ? null : k;
@@ -355,6 +361,7 @@ export function render(state, viewer, container, sendMove, ctx = {}) {
       },
     }, upperTR(l), el('sub', {}, VALUES[l]))));
     rackBox.replaceChildren(rackEl);
+    restoreFocus(rackBox, marks[1]);
     const pv = preview();
     const info = [];
     if (mine && draft.exchange) info.push(el('p', { class: 'hint' }, `Değiştirilecek harfleri seç (${draft.exchange.size}), sonra onayla.`));
