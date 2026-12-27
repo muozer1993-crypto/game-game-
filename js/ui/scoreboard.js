@@ -32,16 +32,20 @@ export function initials(players) {
  */
 export function createScoreboard(opts) {
   const marks = initials(opts.players);
-  const cells = opts.players.map((name, i) =>
-    el('div', {
-      class: `score-cell p${i} ${opts.turn === i ? 'active' : ''} ${opts.self === i ? 'self' : ''}`,
+  const cells = opts.players.map((name, i) => {
+    const self = opts.self === i;
+    // on two phones your own chip says so with a small badge by the score: the name keeps its whole line
+    const you = self ? el('span', { class: 'score-you', 'aria-hidden': 'true' }, 'sen') : null;
+    const value = String(opts.scores[i] ?? 0);
+    return el('div', {
+      class: `score-cell p${i} ${opts.turn === i ? 'active' : ''} ${self ? 'self' : ''}`,
     },
       el('span', { class: 'score-avatar', 'aria-hidden': 'true' }, marks[i]),
       el('div', { class: 'score-text' },
-        el('div', { class: 'score-name' }, el('span', { class: 'score-name-text' }, name), opts.self === i ? el('span', { class: 'muted score-you' }, '\u00a0(sen)') : null),
-        el('div', { class: 'score-value' }, String(opts.scores[i] ?? 0)),
+        el('div', { class: 'score-name' }, name, self ? el('span', { class: 'sr-only' }, ' (sen)') : null),
+        el('div', { class: 'score-value' }, i === 1 ? [you, value] : [value, you]), // the badge on the inner side
       ),
-    ),
-  );
+    );
+  });
   return el('div', { class: 'scoreboard' }, cells[0], el('div', { class: 'score-sep' }, '–'), cells[1]);
 }

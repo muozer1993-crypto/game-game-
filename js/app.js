@@ -2,7 +2,7 @@
 import { games, groups, findGame } from '../games/index.js';
 import { APP_VERSION } from './version.js';
 import { Session, ADVANCE_GUARD_MS } from './session.js';
-import { el, render, clear, toast, toastHost, liftToast, keepToastClear, armAfter } from './ui/dom.js';
+import { el, render, clear, toast, toastHost, liftToast, keepToastClear, armAfter, reducedMotion } from './ui/dom.js';
 import { clockPause } from './ui/timer.js';
 import { announce, liveRegion, focusMark, restoreFocus } from './ui/a11y.js';
 import { createScoreboard } from './ui/scoreboard.js';
@@ -492,7 +492,7 @@ function showTournamentResult() {
   render(app,
     header('Turnuva sonucu', { onBack: () => (onlineHost ? showOnlineLobby({ notify: true }) : showMenu()) }),
     tournamentSummary(t.wins, t.results.slice(), t.players),
-    el('div', { class: 'row end-actions', style: { marginTop: '12px' } },
+    el('div', { class: 'row end-actions end-long', style: { marginTop: '12px' } },
       el('button', { type: 'button', class: 'btn btn-primary btn-big', onClick: () => showTournamentSetup({ onlineHost }) }, 'Yeni turnuva'),
       el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: () => (onlineHost ? showOnlineLobby({ notify: true }) : showMenu()) }, onlineHost ? 'Lobiye dön' : 'Ana menü'),
     ),
@@ -915,9 +915,11 @@ export function showPlay(p) {
         el('span', { class: 'tally-names' }, `${p.players[0]} `, el('span', { class: 'tally-score' }, `${tally.wins[0]} – ${tally.wins[1]}`), ` ${p.players[1]}`)) : null;
       let again;
       let stack = false; // a long first button ("Sonraki oyun: …", the guest's waiting line) gets the row to itself
+      let longFirst = false; // a fairly long one ("Turnuva sonucu"): halves only where it fits on one line
       if (t) {
         const last = t.index >= t.ids.length;
         stack = !last;
+        longFirst = last; // "Turnuva sonucu"
         const nextGame = last ? null : findGame(t.ids[t.index]);
         again = el('button', {
           type: 'button', class: 'btn btn-primary btn-big',
@@ -968,7 +970,7 @@ export function showPlay(p) {
       render(actions,
         el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, result.draw ? '🤝' : '🏆'), resultLine, tallyLine),
         guestResults ? tournamentSummary(tally.wins, guestResults, p.players) : null,
-        el('div', { class: `row end-actions${stack ? ' end-stack' : ''}` }, again, el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: exit }, isOnline ? 'Lobiye dön' : 'Ana menü')),
+        el('div', { class: `row end-actions${stack ? ' end-stack' : longFirst ? ' end-long' : ''}` }, again, el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: exit }, isOnline ? 'Lobiye dön' : 'Ana menü')),
         shareBtn ? el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '6px' } }, shareBtn) : null,
       );
       // a game can end on a quick tap (Refleks): that tap must not also press a button that appears under the finger
@@ -1150,6 +1152,8 @@ export function showOnline({ code: presetCode = '' } = {}) {
   // progress and errors are said as they come; while connecting (both buttons disabled) the focus waits here
   const status = el('p', { class: 'muted status', role: 'status', tabindex: '-1', style: { outline: 'none' } });
   const holdFocus = () => { const a = document.activeElement; if (a === hostBtn || a === joinBtn || a === document.body) status.focus({ preventScroll: true }); };
+  // a failure's explanation sits below both cards: on a short screen it is out of sight, so bring it up
+  const showWhy = () => requestAnimationFrame(() => { if (status.isConnected) status.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }); });
   const vibrateInput = el('input', { type: 'checkbox', id: 'pref-vibrate', onChange: (e) => { prefs.vibrate = e.target.checked; save('vibrate', prefs.vibrate); } });
   vibrateInput.checked = prefs.vibrate;
   const getName = () => { const n = name.trim() || 'Oyuncu'; prefs.onlineName = n; save('online-name', n); return n; };
@@ -1222,7 +1226,8 @@ export function showOnline({ code: presetCode = '' } = {}) {
       console.error(err);
       status.textContent = err.message || 'Oda açılamadı'; // stays on screen (a toast is gone in seconds)
       status.classList.add('rejected-note');
-      toast('Oda açılamadı', { kind: 'error' });
+      toast('Oda açılamadı', { kind: 'error', top: true }); // (at the top: the explanation below stays readable)
+      showWhy();
       hostBtn.disabled = false; joinBtn.disabled = false;
     }
   });
@@ -1253,7 +1258,8 @@ export function showOnline({ code: presetCode = '' } = {}) {
       console.error(err);
       status.textContent = err.message || 'Bağlanılamadı';
       status.classList.add('rejected-note');
-      toast('Bağlanılamadı', { kind: 'error' });
+      toast('Bağlanılamadı', { kind: 'error', top: true }); // (at the top: the explanation below stays readable)
+      showWhy();
       hostBtn.disabled = false; joinBtn.disabled = false;
     }
   });

@@ -432,10 +432,14 @@ details.rules[open]:not(.rules-card) > summary::before { transform: translateY(-
   transition: background-color 160ms, color 160ms;
 }
 .score-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.15; }
-.score-name { font-size: 0.82rem; font-weight: 600; color: var(--muted); display: flex; min-width: 0; white-space: nowrap; }
-.score-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.score-you { flex: none; } /* "(sen)" is never cut: the name gives way first */
-.score-cell.p1 .score-name { justify-content: flex-end; }
+.score-name { font-size: 0.82rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* two phones: "SEN" by your own score (never cut, the name keeps its line) */
+.score-you {
+  display: inline-block; vertical-align: 0.32em; margin-left: 6px; padding: 2px 6px; border-radius: 999px;
+  font-family: var(--font-body); font-size: 0.64rem; font-weight: 800; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent-ink); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.score-cell.p1 .score-you { margin-left: 0; margin-right: 6px; }
 .score-value { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.12; font-variant-numeric: tabular-nums; }
 .score-cell.active { background: var(--accent-tint); border-color: var(--accent-line); }
 .score-cell.active .score-avatar { background: var(--accent); color: var(--on-accent); }
@@ -1870,6 +1874,9 @@ body:has(.action-bar) { padding-bottom: 0; }
 .end-actions > span.muted { align-self: center; text-align: center; }
 .end-actions.end-stack { flex-wrap: wrap; } /* "Sonraki oyun: Beni Ne Kadar Tanıyorsun?" above "Lobiye dön" */
 .end-actions.end-stack > * { flex-basis: 100%; }
+/* "Turnuva sonucu" / "Yeni turnuva" with "Ana menü": side by side while each label fits on one line, else stacked */
+.end-actions.end-long { flex-wrap: wrap; }
+.end-actions.end-long > * { flex: 1 1 0; min-width: max-content; }
 .emoji-btn { box-shadow: 0 2px 0 var(--btn-lip); touch-action: manipulation; }
 .emoji-btn:active { background: var(--accent-tint); box-shadow: none; transform: translateY(2px); }
 .fav-btn:active { background: var(--accent-soft); }
