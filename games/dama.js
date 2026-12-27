@@ -8,7 +8,7 @@ import { focusMark, restoreFocus } from '../js/ui/a11y.js';
 export const meta = {
   group: 'masa',
   name: 'Dama',
-  icon: '⬛',
+  icon: '🏁',
   description: 'Türk daması: ileri ve yana git, atlayarak al, almak zorunlu.',
   rules: [
     'Her oyuncunun 16 taşı vardır (2. ve 3. sıralar). Taşlar ileri ya da yana bir kare gider; geriye gidemez.',

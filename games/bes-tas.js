@@ -5,7 +5,7 @@ import { discCanvas, keyDot, PIECE } from '../js/ui/paint.js';
 export const meta = {
   group: 'masa',
   name: 'Beş Taş',
-  icon: '⚫',
+  icon: '🖐️',
   description: 'Sırayla taş koy; yatay, dikey ya da çapraz beş taşı yan yana getiren kazanır.',
   rules: [
     'Boş tahtaya sırayla taş konur; siyah başlar (ilk oyuncu her turda rastgele seçilir).',

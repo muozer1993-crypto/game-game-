@@ -6,7 +6,7 @@ import { announce } from '../js/ui/a11y.js';
 export const meta = {
   group: 'zeka',
   name: 'Hafıza',
-  icon: '🃏',
+  icon: '🐘',
   description: 'Kapalı kartlardan ikisini aç; eşleşirse puan senin ve bir daha oynarsın.',
   rules: [
     'Kartlar kapalıdır. Sırası gelen iki kart açar: aynıysa çifti alır ve yeniden oynar; değilse kartlar kapanır ve sıra geçer.',

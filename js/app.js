@@ -2,7 +2,7 @@
 import { games, groups, findGame } from '../games/index.js';
 import { APP_VERSION } from './version.js';
 import { Session, ADVANCE_GUARD_MS } from './session.js';
-import { el, render, clear, toast, toastHost, liftToast, armAfter } from './ui/dom.js';
+import { el, render, clear, toast, toastHost, liftToast, keepToastClear, armAfter } from './ui/dom.js';
 import { clockPause } from './ui/timer.js';
 import { announce, liveRegion, focusMark, restoreFocus } from './ui/a11y.js';
 import { createScoreboard } from './ui/scoreboard.js';
@@ -157,6 +157,8 @@ function setScreen(name, cleanupFn) {
   const group = setupGame ? setupGame.meta.group : ['tournament', 'tournament-result', 'records'].includes(name) ? 'fav' : null;
   if (group) document.documentElement.dataset.group = group;
   else delete document.documentElement.dataset.group;
+  app.dataset.screen = name.startsWith('setup-') ? 'setup' : name; // css: the screen's own gutters on a narrow phone
+  keepToastClear(); // a message still up keeps clear of the new screen's "Başla" bar
   if (location.hash !== `#${name}`) {
     // The history holds at most two entries: the menu and the current screen. Screens reached
     // from another screen replace that entry, so an evening of rounds never piles up stale
@@ -270,12 +272,18 @@ export function showMenu({ notice } = {}) {
     return;
   }
   setScreen('menu');
-  const themeSelect = el('select', { class: 'select', 'aria-label': 'Tema', onChange: (e) => applyTheme(e.target.value) },
+  // the theme: a 44-px button that shows the choice's emoji; the select lies on it unseen and opens the
+  // phone's own list, so the two header buttons match and the title area stays centred
+  const THEME_ICONS = { auto: '🌓', light: '☀️', dark: '🌙' };
+  const themeIcon = el('span', { 'aria-hidden': 'true' });
+  const themeSelect = el('select', { class: 'select', 'aria-label': 'Tema', onChange: (e) => { applyTheme(e.target.value); themeIcon.textContent = THEME_ICONS[prefs.theme] || '🌓'; } },
     el('option', { value: 'auto' }, '🌓 Sistem'),
     el('option', { value: 'light' }, '☀️ Açık'),
     el('option', { value: 'dark' }, '🌙 Koyu'),
   );
   themeSelect.value = prefs.theme;
+  themeIcon.textContent = THEME_ICONS[prefs.theme] || '🌓';
+  const themePick = el('span', { class: 'theme-pick' }, themeIcon, themeSelect);
   const soundBtn = el('button', { type: 'button', class: 'btn btn-icon btn-secondary' });
   const showSound = () => {
     soundBtn.textContent = prefs.sound ? '🔊' : '🔇';
@@ -294,17 +302,18 @@ export function showMenu({ notice } = {}) {
   render(app,
     // the hero: a night sky with the five categories' colours as party lights
     el('header', { class: 'hero' },
+      // the title first for the keyboard and screen readers (the focus lands on it); css puts the bar above it
+      el('h1', { class: 'hero-title' }, 'Oyun ', el('span', { class: 'hero-title-glow' }, 'Gecesi')),
       el('div', { class: 'topbar hero-bar' },
         soundBtn,
-        el('div', { class: 'hero-deco', 'aria-hidden': 'true' }, ['🎲', '🃏', '🧠', '🔤'].map((e) => el('span', {}, e))),
-        themeSelect),
-      el('h1', { class: 'hero-title' }, 'Oyun ', el('span', { class: 'hero-title-glow' }, 'Gecesi')),
+        el('div', { class: 'hero-deco', 'aria-hidden': 'true' }, ['🎲', '🎴', '🧠', '🔤'].map((e) => el('span', {}, e))),
+        themePick),
       el('p', { class: 'hero-lead' }, 'İki kişilik oyunlar. Tek telefonda elden ele ya da iki telefonda oda koduyla.'),
       quickRow((game) => showSetup(game)),
     ),
     el('div', { class: 'mode-row' },
       el('button', { type: 'button', class: 'btn mode-card mode-online', onClick: showOnline },
-        el('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📶'),
+        el('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📲'),
         el('span', { class: 'mode-title' }, 'İki telefonda oyna'),
         el('span', { class: 'mode-sub' }, 'oda kodu ile')),
       el('button', { type: 'button', class: 'btn mode-card mode-tour', 'data-group': 'fav', onClick: () => showTournamentSetup() },
@@ -345,19 +354,26 @@ export function showRecords() {
     pr.wins[0] += r.wins[0]; pr.wins[1] += r.wins[1]; pr.draws += r.draws; pr.rounds += r.rounds;
   }
   const sections = [...pairs.values()].sort((x, y) => y.rounds - x.rounds).map((pr) => el('section', { class: 'section card records-pair' },
-    el('h2', { class: 'section-title' }, `${pr.names[0]} ${pr.wins[0]} – ${pr.wins[1]} ${pr.names[1]}`),
-    el('p', { class: 'muted' }, `${pr.rounds} tur${pr.draws ? `, ${pr.draws} berabere` : ''}`),
+    // head to head: name, score, name (the text reads as before: "Ayşe 3 – 1 Mehmet")
+    el('h2', { class: 'section-title records-h2' },
+      el('span', { class: `rp-name${pr.wins[0] > pr.wins[1] ? ' ahead' : ''}` }, pr.names[0]), ' ',
+      el('span', { class: 'rp-score' }, `${pr.wins[0]} – ${pr.wins[1]}`), ' ',
+      el('span', { class: `rp-name right${pr.wins[1] > pr.wins[0] ? ' ahead' : ''}` }, pr.names[1])),
+    el('p', { class: 'muted records-sub' }, `${pr.rounds} tur${pr.draws ? `, ${pr.draws} berabere` : ''}`),
     el('div', { class: 'records-list' }, pr.rows.sort((x, y) => y.rounds - x.rounds).map((r) => el('div', { class: 'records-row', 'data-group': r.game ? r.game.meta.group : null },
-      el('span', { class: 'records-game' }, `${r.game ? `${r.game.meta.icon || ''} ${r.game.meta.name}` : r.gameId}`),
-      el('span', { class: 'records-score' }, `${r.wins[0]} – ${r.wins[1]}${r.draws ? ` (${r.draws} b.)` : ''}`)))),
+      el('span', { class: 'records-game' }, r.game ? [miniIcon(r.game), ` ${r.game.meta.name}`] : r.gameId),
+      el('span', { class: 'records-score' }, `${r.wins[0]} – ${r.wins[1]}`, r.draws ? [' ', el('span', { class: 'records-draws' }, `${r.draws} berabere`)] : null)))),
     el('button', {
-      type: 'button', class: 'btn btn-small', style: { marginTop: '8px' },
+      type: 'button', class: 'btn btn-small btn-danger-quiet records-reset',
       onClick: () => { if (confirm(`${pr.names[0]} – ${pr.names[1]} skorları silinsin mi?`)) { pr.rows.forEach((r) => remove(r.key)); showRecords(); } },
     }, 'Bu çiftin skorlarını sıfırla'),
   ));
   render(app,
     header('Skor tablosu', { onBack: showMenu }),
-    sections.length ? sections : el('p', { class: 'lead' }, 'Henüz kayıtlı skor yok. Bir oyun bitince kazanan burada birikir (oyuncu adlarına göre).'),
+    sections.length ? sections : el('section', { class: 'section card empty-card' },
+      el('div', { class: 'empty-emoji', 'aria-hidden': 'true' }, '🏅'),
+      el('p', { class: 'lead' }, 'Henüz kayıtlı skor yok. Bir oyun bitince kazanan burada birikir (oyuncu adlarına göre).'),
+      el('button', { type: 'button', class: 'btn btn-primary', onClick: showMenu }, 'Oyunlara dön')),
   );
 }
 
@@ -380,6 +396,9 @@ export function showTournamentSetup({ onlineHost = false } = {}) {
     [3, 5, 7].map((n) => el('option', { value: String(n) }, `${n} oyun`)), el('option', { value: '0' }, 'Seçilen oyunların hepsi'));
   countSelect.value = String(count);
   const boxes = [];
+  // how many games are ticked, beside "Turnuvayı başlat" (the list is long: its top is off screen)
+  const countNote = el('span', { class: 'tour-count-note', 'aria-live': 'polite' });
+  const showCount = () => render(countNote, el('strong', {}, String(chosen.size)), ' oyun seçili');
   const groupBox = (g) => {
     const list = games.filter((game) => game.meta.group === g.id);
     // a heading for screen readers' heading list (role: an h3 would take the headings' line height),
@@ -387,13 +406,14 @@ export function showTournamentSetup({ onlineHost = false } = {}) {
     return el('div', { class: 'tour-group', 'data-group': g.id },
       el('div', { class: 'col-title', role: 'heading', 'aria-level': '3', id: `tour-title-${g.id}` }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, GROUP_ICONS[g.id] || '🎲'), g.title),
       el('div', { class: 'tour-games', role: 'group', 'aria-labelledby': `tour-title-${g.id}` }, list.map((game) => {
-        const cb = el('input', { type: 'checkbox', id: `tour-${game.id}`, onChange: (e) => { if (e.target.checked) chosen.add(game.id); else chosen.delete(game.id); } });
+        const cb = el('input', { type: 'checkbox', id: `tour-${game.id}`, onChange: (e) => { if (e.target.checked) chosen.add(game.id); else chosen.delete(game.id); showCount(); } });
         cb.checked = chosen.has(game.id);
         boxes.push(cb);
-        return el('label', { class: 'tour-game', for: `tour-${game.id}` }, cb, ` ${game.meta.icon || ''} ${game.meta.name}`);
+        return el('label', { class: 'tour-game', for: `tour-${game.id}` }, cb, ' ', miniIcon(game), ` ${game.meta.name}`);
       })));
   };
-  const setAll = (on) => { boxes.forEach((cb) => { cb.checked = on; }); games.forEach((g) => (on ? chosen.add(g.id) : chosen.delete(g.id))); };
+  const setAll = (on) => { boxes.forEach((cb) => { cb.checked = on; }); games.forEach((g) => (on ? chosen.add(g.id) : chosen.delete(g.id))); showCount(); };
+  showCount();
   const start = () => {
     const pool = games.filter((g) => chosen.has(g.id));
     if (!pool.length) { toast('En az bir oyun seç', { kind: 'error' }); return; }
@@ -411,11 +431,11 @@ export function showTournamentSetup({ onlineHost = false } = {}) {
     el('p', { class: 'lead' }, 'Seçtiğin oyunlardan rastgele bir sıra kurulur; her oyunun kazananı 1 puan alır, sonda toplam puana bakılır. Her oyun kendi kayıtlı ayarlarıyla başlar.'),
     el('section', { class: 'section card setup-card' }, nameFields, el('div', { class: 'field' }, el('label', { for: 'tour-count' }, 'Kaç oyun?'), countSelect)),
     el('section', { class: 'section card tour-card' },
-      el('div', { class: 'row', style: { justifyContent: 'space-between' } },
-        el('h2', { class: 'section-title', style: { margin: 0 } }, 'Oyunlar'),
-        el('span', {}, el('button', { type: 'button', class: 'btn btn-small', onClick: () => setAll(true) }, 'Hepsi'), ' ', el('button', { type: 'button', class: 'btn btn-small', onClick: () => setAll(false) }, 'Hiçbiri'))),
+      el('div', { class: 'tour-head' },
+        el('h2', { class: 'section-title' }, 'Oyunlar'),
+        el('span', { class: 'tour-all' }, el('button', { type: 'button', class: 'btn btn-small', onClick: () => setAll(true) }, 'Hepsi'), ' ', el('button', { type: 'button', class: 'btn btn-small', onClick: () => setAll(false) }, 'Hiçbiri'))),
       groups.map(groupBox)),
-    el('button', { type: 'button', class: 'btn btn-primary btn-big btn-block', onClick: start }, 'Turnuvayı başlat'),
+    el('div', { class: 'action-bar tour-start' }, countNote, el('button', { type: 'button', class: 'btn btn-primary btn-big', onClick: start }, 'Turnuvayı başlat')),
   );
 }
 
@@ -448,14 +468,18 @@ async function startTournamentGame() {
 /** "Ayşe turnuvayı kazandı: 2–1" and the game-by-game list: the host's result screen, and the guest's last game panel. */
 function tournamentSummary(wins, results, players) {
   const [a, b] = wins;
-  const line = a === b ? `Berabere: ${a}–${b}` : `${players[a > b ? 0 : 1]} turnuvayı kazandı: ${Math.max(a, b)}–${Math.min(a, b)}`;
+  // "Ayşe turnuvayı kazandı: 2–1" / "Berabere: 1–1", the winner large and the score kept on one line
+  const score = el('span', { class: 'result-score' }, `${Math.max(a, b)}–${Math.min(a, b)}`);
+  const line = a === b
+    ? el('span', { class: 'result-text' }, el('strong', { class: 'result-name' }, 'Berabere'), ': ', score)
+    : el('span', { class: 'result-text' }, el('strong', { class: 'result-name' }, players[a > b ? 0 : 1]), ' turnuvayı kazandı: ', score);
   const draws = results.filter((r) => r.winner == null).length;
   return [
-    el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, a === b ? '🤝' : '🏆'), el('span', { class: 'result-text' }, line)),
-    el('p', { class: 'muted', style: { textAlign: 'center' } }, `${results.length} oyun${draws ? `, ${draws} berabere` : ''}`),
-    el('section', { class: 'section card' }, el('div', { class: 'records-list' }, results.map((r, i) => {
+    el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, a === b ? '🤝' : '🏆'), line),
+    el('p', { class: 'muted tour-sub' }, `${results.length} oyun${draws ? `, ${draws} berabere` : ''}`),
+    el('section', { class: 'section card tour-results' }, el('div', { class: 'records-list' }, results.map((r, i) => {
       const game = findGame(r.id);
-      return el('div', { class: 'records-row', 'data-group': game ? game.meta.group : null }, el('span', {}, `${i + 1}. ${game ? `${game.meta.icon || ''} ${game.meta.name}` : r.id}`), el('span', { class: 'records-score' }, r.winner == null ? 'berabere' : players[r.winner]));
+      return el('div', { class: 'records-row', 'data-group': game ? game.meta.group : null }, el('span', {}, `${i + 1}. `, game ? [miniIcon(game), ` ${game.meta.name}`] : r.id), el('span', { class: 'records-score' }, r.winner == null ? 'berabere' : players[r.winner]));
     }))),
   ];
 }
@@ -468,7 +492,7 @@ function showTournamentResult() {
   render(app,
     header('Turnuva sonucu', { onBack: () => (onlineHost ? showOnlineLobby({ notify: true }) : showMenu()) }),
     tournamentSummary(t.wins, t.results.slice(), t.players),
-    el('div', { class: 'row', style: { justifyContent: 'center', gap: '8px', marginTop: '12px' } },
+    el('div', { class: 'row end-actions', style: { marginTop: '12px' } },
       el('button', { type: 'button', class: 'btn btn-primary btn-big', onClick: () => showTournamentSetup({ onlineHost }) }, 'Yeni turnuva'),
       el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: () => (onlineHost ? showOnlineLobby({ notify: true }) : showMenu()) }, onlineHost ? 'Lobiye dön' : 'Ana menü'),
     ),
@@ -508,9 +532,13 @@ function searchBox() {
 function quickRow(onPick) {
   const last = findGame(load('last-game', null));
   const random = () => onPick(games[Math.floor(Math.random() * games.length)]);
-  return el('div', { class: 'quick-row' },
-    last ? el('button', { type: 'button', class: 'btn btn-secondary btn-small quick-last', onClick: () => onPick(last) }, `${last.meta.icon || '🎲'} Son oynanan: ${last.meta.name}`) : null,
-    el('button', { type: 'button', class: 'btn btn-secondary btn-small quick-random', onClick: random }, '🎲 Rastgele oyun'),
+  // one row: on a narrow phone with both shortcuts the words in .quick-pre are left to screen readers
+  // ("⭕ XOX", "🔀 Rastgele"), and a long name is cut with "…"
+  return el('div', { class: `quick-row${last ? ' has-last' : ''}` },
+    last ? el('button', { type: 'button', class: 'btn btn-secondary btn-small quick-last', onClick: () => onPick(last) },
+      miniIcon(last), ' ', el('span', { class: 'quick-label' }, el('span', { class: 'quick-pre' }, 'Son oynanan: '), last.meta.name)) : null,
+    el('button', { type: 'button', class: 'btn btn-secondary btn-small quick-random', onClick: random },
+      '🔀 ', el('span', { class: 'quick-label' }, 'Rastgele', el('span', { class: 'quick-pre' }, ' oyun'))),
   );
 }
 
@@ -520,8 +548,11 @@ function toggleFavorite(game) {
   save('favorites', prefs.favorites);
 }
 
-/** The categories' badges (menu sections, the setup screen's category, the tournament's game list). */
-const GROUP_ICONS = { kelime: '🔤', tanisma: '💬', zeka: '🧠', masa: '♟️', kart: '🃏', fav: '⭐' };
+/** A game's emoji in a line of text (lists, the shortcut), on a small light disc: a black one (♟️ ⚫ ♠️) shows on a dark page too. */
+const miniIcon = (game) => el('span', { class: 'mini-icon', 'aria-hidden': 'true' }, game.meta.icon || '🎲');
+
+/** The categories' badges (menu sections, the setup screen's category, the tournament's game list): none is a game's own icon. */
+const GROUP_ICONS = { kelime: '🔤', tanisma: '💬', zeka: '🧠', masa: '🏰', kart: '🎴', fav: '⭐' };
 
 /** Game cards grouped into sections; starred games sit in a "Favoriler" section on top. */
 function gameSections(onPick) {
@@ -686,11 +717,15 @@ export function showSetup(game, { onlineHost = false } = {}) {
       el('div', { class: 'setup-hero-text' },
         group ? el('span', { class: 'cat-pill' }, el('span', { 'aria-hidden': 'true' }, `${GROUP_ICONS[group.id] || '🎲'} `), group.title) : null,
         el('p', { class: 'lead' }, game.meta.description))),
-    el('details', { class: 'rules rules-card' }, el('summary', {}, el('span', { class: 'sum-icon', 'aria-hidden': 'true' }, '📖'), 'Kurallar'), rulesBody(game)),
+    // the rules open in the same sheet as the game's "?" (its "Tamam" and × always on screen)
+    el('button', { type: 'button', class: 'rules-card rules-open', 'aria-haspopup': 'dialog', onClick: () => showRulesOverlay(game) },
+      el('span', { class: 'sum-icon', 'aria-hidden': 'true' }, '📖'), el('span', { class: 'rules-open-label' }, 'Kurallar'),
+      el('span', { class: 'rules-open-hint' }, 'nasıl oynanır?')),
     el('section', { class: 'section card setup-card' }, onlineHost ? null : el('h2', { class: 'section-title' }, 'Oyuncular'), nameFields, record),
     fields.length ? el('section', { class: 'section card setup-card' }, el('h2', { class: 'section-title' }, 'Ayarlar'), fields) : null,
     extra,
-    el('section', { class: 'section setup-start' }, startBtn),
+    // "Başla" stays at the bottom of the screen while the settings scroll under it
+    el('div', { class: 'action-bar setup-start' }, startBtn),
   );
 }
 
@@ -754,11 +789,13 @@ function bumpRecord(gameId, players, result) {
 function recordView(game, players) {
   const rec = loadRecord(game.id, players);
   if (!rec || !rec.rounds) return null;
-  const box = el('div', { class: 'record muted' });
+  const box = el('div', { class: 'record' });
   render(box,
-    el('span', {}, `Bu oyunda şimdiye kadar: ${players[0]} ${rec.wins[0]} – ${players[1]} ${rec.wins[1]}${rec.draws ? `, ${rec.draws} berabere` : ''} (${rec.rounds} tur)`),
+    // "🏆 Ayşe 3 – 1 Mehmet · 4 tur": the scores between the names, kept on one line
+    el('span', { class: 'record-text' }, '🏆 Bu oyunda: ', el('b', {}, players[0]), ' ', el('b', { class: 'record-score' }, `${rec.wins[0]} – ${rec.wins[1]}`), ' ', el('b', {}, players[1]),
+      `${rec.draws ? `, ${rec.draws} berabere` : ''} · ${rec.rounds} tur`),
     ' ',
-    el('button', { type: 'button', class: 'btn btn-small', onClick: (e) => {
+    el('button', { type: 'button', class: 'btn btn-small btn-danger-quiet', onClick: (e) => {
       // the line goes away with its button: the focus goes to the top of its card (not a name field:
       // a phone would open its keyboard), so Tab carries on through the names
       const card = e.currentTarget === document.activeElement && box.closest('section');
@@ -836,12 +873,19 @@ export function showPlay(p) {
     onEnd: (result) => {
       playEnd(!!result.draw);
       let text;
-      if (result.draw) text = 'Berabere!';
-      else {
+      let resultLine; // the same words, the winner large in the game's colour (the banner's text reads as `text`)
+      if (result.draw) {
+        text = 'Berabere!';
+        resultLine = el('span', { class: 'result-text' }, el('strong', { class: 'result-name' }, text));
+      } else {
         const pts = Number(result.points) > 0 ? Number(result.points) : 1;
         scores[result.winner] += pts;
         const gaveUp = result.gaveUp === 0 || result.gaveUp === 1 ? `${p.players[result.gaveUp]} pes etti: ` : '';
         text = `${gaveUp}${p.players[result.winner]} kazandı!${pts > 1 ? ` (+${pts} puan)` : ''}`;
+        resultLine = el('span', { class: 'result-text' },
+          gaveUp ? [el('span', { class: 'result-pre' }, gaveUp.trim()), ' '] : null,
+          el('strong', { class: 'result-name' }, p.players[result.winner]), ' kazandı!',
+          pts > 1 ? el('span', { class: 'result-pts' }, ` (+${pts} puan)`) : null);
       }
       announce(text, p.players); // screen readers hear the result
       updateScore();
@@ -864,10 +908,16 @@ export function showPlay(p) {
             .concat({ id: p.game.id, winner: result.draw ? null : result.winner });
         }
       }
-      const tallyLine = tally ? el('div', { class: 'muted' }, `Turnuva ${tally.index}/${tally.total}: ${p.players[0]} ${tally.wins[0]} – ${tally.wins[1]} ${p.players[1]}`) : null;
+      // "Turnuva 2/5: Ayşe 1 – 1 Mehmet", with dots for the games played and the score in a pill
+      const tallyLine = tally ? el('div', { class: 'result-tally' },
+        tally.total <= 12 ? el('span', { class: 'tally-dots', 'aria-hidden': 'true' }, Array.from({ length: tally.total }, (_, k) => el('i', { class: k < tally.index ? 'on' : '' }))) : null,
+        el('span', { class: 'tally-step' }, `Turnuva ${tally.index}/${tally.total}:`), ' ',
+        el('span', { class: 'tally-names' }, `${p.players[0]} `, el('span', { class: 'tally-score' }, `${tally.wins[0]} – ${tally.wins[1]}`), ` ${p.players[1]}`)) : null;
       let again;
+      let stack = false; // a long first button ("Sonraki oyun: …", the guest's waiting line) gets the row to itself
       if (t) {
         const last = t.index >= t.ids.length;
+        stack = !last;
         const nextGame = last ? null : findGame(t.ids[t.index]);
         again = el('button', {
           type: 'button', class: 'btn btn-primary btn-big',
@@ -882,6 +932,7 @@ export function showPlay(p) {
           },
         }, last ? 'Turnuva sonucu' : `Sonraki oyun: ${nextGame ? nextGame.meta.name : '?'}`);
       } else if (isOnline && p.self === 1 && online.tournament) {
+        stack = !(tally && tally.index >= tally.total);
         again = el('span', { class: 'muted' }, tally && tally.index >= tally.total ? 'Turnuva bitti.' : `${online.players ? online.players[0] : 'Odayı kuran'} sonraki oyunu başlatacak…`);
       } else {
         // end-pair: "Yeni tur" and the button beside it keep equal widths, whatever the first one says
@@ -915,9 +966,9 @@ export function showPlay(p) {
         } }, '📤 Sonucu paylaş')
         : null;
       render(actions,
-        el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, result.draw ? '🤝' : '🏆'), el('span', { class: 'result-text' }, text), tallyLine),
+        el('div', { class: 'result-banner' }, el('span', { class: 'result-emoji', 'aria-hidden': 'true' }, result.draw ? '🤝' : '🏆'), resultLine, tallyLine),
         guestResults ? tournamentSummary(tally.wins, guestResults, p.players) : null,
-        el('div', { class: 'row' }, again, el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: exit }, isOnline ? 'Lobiye dön' : 'Ana menü')),
+        el('div', { class: `row end-actions${stack ? ' end-stack' : ''}` }, again, el('button', { type: 'button', class: 'btn btn-secondary btn-big', onClick: exit }, isOnline ? 'Lobiye dön' : 'Ana menü')),
         shareBtn ? el('div', { class: 'row', style: { justifyContent: 'center', marginTop: '6px' } }, shareBtn) : null,
       );
       // a game can end on a quick tap (Refleks): that tap must not also press a button that appears under the finger
@@ -966,27 +1017,39 @@ function showReaction(e, name) {
   reactionTimer = setTimeout(() => box.classList.remove('show'), 1600);
 }
 
+let rulesOverlay = null; // the open rules sheet (made inert under "Bağlantı koptu")
 function showRulesOverlay(game) {
   if (closeRules) closeRules(); // one window at a time
   const opener = document.activeElement;
   const close = () => {
-    if (closeRules === close) closeRules = null;
+    if (closeRules === close) { closeRules = null; rulesOverlay = null; }
     overlay.remove();
     if (!reconnectOverlay) app.inert = false;
     window.removeEventListener('keydown', onKey, true);
     if (opener && opener.focus) opener.focus({ preventScroll: true }); // the "?" may sit half off screen: no scroll on close
   };
   const onKey = (e) => {
+    if (reconnectOverlay) return; // "Bağlantı koptu" is on top: its keys are its own
     // Swallow keys while the dialog is open (the game keyboard listens on window too).
     e.stopPropagation();
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // the browser's own shortcuts (Alt+Home, Ctrl+PageDown) stay its own
+    if (body.contains(document.activeElement)) return; // the body scrolls by itself
+    const page = body.clientHeight * 0.85;
+    const by = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page }[e.key];
+    if (by) { e.preventDefault(); body.scrollBy({ top: by }); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); body.scrollTo({ top: e.key === 'Home' ? 0 : body.scrollHeight }); }
   };
+  const body = el('div', { class: 'sheet-body' }, rulesBody(game));
   const okBtn = el('button', { type: 'button', class: 'btn btn-primary btn-block', onClick: close }, 'Tamam');
+  // a sheet: the title and a × at the top, "Tamam" at the bottom, both always on screen; the rules scroll between them
   const overlay = el('div', { class: 'overlay', onClick: (e) => { if (e.target === overlay) close(); } },
-    el('div', { class: 'card overlay-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${game.meta.name} kuralları`, tabindex: '-1' },
-      el('h2', {}, `${game.meta.name} — Kurallar`),
-      rulesBody(game),
-      okBtn,
+    el('div', { class: 'card overlay-card rules-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${game.meta.name} kuralları`, tabindex: '-1' },
+      el('div', { class: 'sheet-head' },
+        el('h2', {}, `${game.meta.name} — Kurallar`),
+        el('button', { type: 'button', class: 'btn btn-icon sheet-close', 'aria-label': 'Kapat', onClick: close }, '×')),
+      body,
+      el('div', { class: 'sheet-foot' }, okBtn),
     ),
   );
   window.addEventListener('keydown', onKey, true);
@@ -995,6 +1058,7 @@ function showRulesOverlay(game) {
   app.inert = true;
   document.body.append(overlay);
   closeRules = close;
+  rulesOverlay = overlay;
   okBtn.focus({ preventScroll: true }); // the button sits below long rules: focusing it must not scroll the title away
 }
 
@@ -1090,8 +1154,10 @@ export function showOnline({ code: presetCode = '' } = {}) {
   vibrateInput.checked = prefs.vibrate;
   const getName = () => { const n = name.trim() || 'Oyuncu'; prefs.onlineName = n; save('online-name', n); return n; };
 
-  const hostBtn = el('button', { type: 'button', class: 'btn btn-primary btn-big btn-block' }, 'Oda kur');
-  const joinBtn = el('button', { type: 'button', class: 'btn btn-secondary btn-big btn-block' }, 'Odaya katıl');
+  // a friend's invite link: joining is what to do, so "Odaya katıl" is the main button (and its card comes first)
+  const invited = !!presetCode;
+  const hostBtn = el('button', { type: 'button', class: `btn ${invited ? 'btn-secondary' : 'btn-primary'} btn-big btn-block` }, 'Oda kur');
+  const joinBtn = el('button', { type: 'button', class: `btn ${invited ? 'btn-primary' : 'btn-secondary'} btn-big btn-block` }, 'Odaya katıl');
 
   // connection self-test: which WebRTC paths this device has (two phones on different networks need the relay)
   const testBox = el('div');
@@ -1106,7 +1172,7 @@ export function showOnline({ code: presetCode = '' } = {}) {
       gatherCandidates(servers, { timeoutMs: 12000, onProgress: (s) => { live.textContent = `Bulunan yollar: doğrudan ${s.host}, STUN ${s.srflx}, TURN ${s.relay}…`; } }),
     ]);
     const v = verdictFor(ice.summary, sig, ice.errors);
-    const mark = (ok) => el('span', { class: `badge ${ok ? 'match' : 'miss'}` }, ok ? '✓' : '✗');
+    const mark = (ok) => el('span', { class: `badge ${ok ? 'match' : 'fail'}` }, ok ? '✓' : '✗'); // a failure in the danger colour, not a grey "n/a"
     const row = (label, ok, detail) => el('div', { class: 'ice-row' }, el('span', {}, label), el('span', { class: 'ice-detail' }, detail || '', ' ', mark(ok)));
     render(testBox,
       el('div', { class: `card ice-card ${v.ok ? 'ok' : 'bad'}` },
@@ -1192,6 +1258,12 @@ export function showOnline({ code: presetCode = '' } = {}) {
     }
   });
 
+  const hostCard = el('section', { class: 'section card online-card online-host' }, el('h2', { class: 'section-title cat-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, '🏠'), 'Oda kur'), hostBtn);
+  const joinCard = el('section', { class: 'section card online-card online-join' },
+    el('h2', { class: 'section-title cat-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, '🔑'), 'Odaya katıl'),
+    el('div', { class: 'field' }, el('label', { for: 'room-code' }, 'Oda kodu'), codeInput),
+    joinBtn,
+  );
   render(app,
     header('İki telefonda oyna', { onBack: showMenu }),
     el('p', { class: 'lead' }, presetCode
@@ -1203,12 +1275,8 @@ export function showOnline({ code: presetCode = '' } = {}) {
         el('label', { for: 'pref-vibrate' }, 'Sıra bana gelince telefon titresin'),
         vibrateInput),
     ),
-    el('section', { class: 'section card online-card online-host' }, el('h2', { class: 'section-title cat-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, '🏠'), 'Oda kur'), hostBtn),
-    el('section', { class: 'section card online-card online-join' },
-      el('h2', { class: 'section-title cat-title' }, el('span', { class: 'cat-icon', 'aria-hidden': 'true' }, '🔑'), 'Odaya katıl'),
-      el('div', { class: 'field' }, el('label', { for: 'room-code' }, 'Oda kodu'), codeInput),
-      joinBtn,
-    ),
+    invited ? joinCard : hostCard,
+    invited ? hostCard : joinCard,
     status,
     el('section', { class: 'section' }, testBtn, testBox),
     el('details', { class: 'rules rules-card' }, el('summary', {}, el('span', { class: 'sum-icon', 'aria-hidden': 'true' }, '💡'), 'Nasıl çalışır?'),
@@ -1272,6 +1340,7 @@ function showReconnect() {
   reconnectMark = focusMark(app);
   if (reconnectFocus && reconnectFocus.blur) reconnectFocus.blur();
   app.inert = true;
+  if (rulesOverlay) rulesOverlay.inert = true;
   window.addEventListener('keydown', reconnectKeys, true);
   const status = el('p', { class: 'muted', style: { minHeight: '1.4em' } }, 'Bağlantı koptu.');
   announce('Bağlantı koptu. Yeniden bağlanılıyor.'); // screen readers hear why the game stopped
@@ -1333,13 +1402,16 @@ const choosingScreen = () => currentScreen.startsWith('setup-') || currentScreen
 function closeReconnect() {
   clockPause.end();
   app.inert = !!closeRules; // the rules window may still be open over the screen
+  const rulesBack = rulesOverlay && reconnectOverlay && rulesOverlay.inert;
+  if (rulesOverlay) rulesOverlay.inert = false;
 
   window.removeEventListener('keydown', reconnectKeys, true);
   if (reconnectOverlay) {
     reconnectOverlay.remove(); reconnectOverlay = null;
     // back to the field being typed in, if the screen still shows it (a replayed move may have redrawn it)
     const back = reconnectFocus && (reconnectFocus.isConnected ? reconnectFocus : reconnectFocus.id && document.getElementById(reconnectFocus.id));
-    if (back && back.focus) back.focus({ preventScroll: true });
+    if (rulesBack) { const ok = rulesOverlay.querySelector('.sheet-foot .btn'); if (ok) ok.focus({ preventScroll: true }); }
+    else if (back && back.focus) back.focus({ preventScroll: true });
     else if (reconnectMark) restoreFocus(app, reconnectMark); // the same cell or key, else the turn line
   }
   reconnectFocus = null;

@@ -9,7 +9,7 @@ import { nameSuffix } from '../js/lib/tr.js';
 export const meta = {
   group: 'kart',
   name: 'Kızma Birader',
-  icon: '🎯',
+  icon: '😤',
   description: 'Altı at, taşını çıkar, rakibini ez, tam sayıyla eve gir. Klasik zar yarışı.',
   rules: [
     'Taşlar başlangıçta kalede bekler; çıkarmak için 6 gerekir. Zar kaç geldiyse bir taşını o kadar ilerletirsin. Altı atan bir daha atar; üst üste üç altı sırayı yakar.',

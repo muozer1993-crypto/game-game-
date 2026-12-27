@@ -7,7 +7,7 @@ import { discCanvas, keyDot, PIECE } from '../js/ui/paint.js';
 export const meta = {
   group: 'masa',
   name: 'Reversi',
-  icon: '⚫',
+  icon: '⚪',
   description: 'Rakibin taşlarını iki taşının arasına al, hepsi senin rengine döner. Tahta dolunca çok taşı olan kazanır.',
   rules: [
     'Tahta 8×8, ortada ikişer taşla başlar. Siyah başlar.',

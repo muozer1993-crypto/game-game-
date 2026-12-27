@@ -7,7 +7,7 @@ import { clockPause } from '../js/ui/timer.js';
 export const meta = {
   group: 'zeka',
   name: 'Hafıza Dizisi',
-  icon: '🎵',
+  icon: '🔁',
   description: 'Yanan renk dizisini ezberle, aynı sırayla dokunarak tekrarla; her turda bir uzar. Daha uzun diziyi hatırlayan kazanır.',
   rules: [
     'Dört renkli düğme sırayla yanar; sonra aynı sırayla dokunursun. Her turda dizi bir uzar (3\'ten başlar).',
